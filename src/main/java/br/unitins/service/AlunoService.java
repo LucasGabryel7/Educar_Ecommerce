@@ -8,6 +8,7 @@ import br.unitins.model.Aluno;
 import br.unitins.problem.RegraNegocioException;
 import br.unitins.repository.AgendamentoAulaRepository;
 import br.unitins.repository.AlunoRepository;
+import br.unitins.repository.UsuarioRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -15,6 +16,9 @@ import jakarta.ws.rs.NotFoundException;
 
 @ApplicationScoped
 public class AlunoService {
+
+    @Inject
+    UsuarioRepository usuarioRepository;
 
     @Inject
     AlunoRepository repository;
@@ -115,6 +119,9 @@ public class AlunoService {
                     + "Para manter a rastreabilidade, desative o cadastro (ativo = false).");
         }
 
+        if (usuarioRepository.existeVinculoComAluno(id)) {
+            throw new RegraNegocioException("Não é possível excluir um aluno vinculado a uma conta de usuário.");
+        }
         repository.delete(aluno);
         repository.flush();
     }

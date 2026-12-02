@@ -7,6 +7,7 @@ import br.unitins.dto.AgendamentoAulaDTO;
 import br.unitins.dto.AgendamentoAulaResponseDTO;
 import br.unitins.model.StatusAgendamento;
 import br.unitins.service.AgendamentoAulaService;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
@@ -22,6 +23,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+@RolesAllowed("ADMIN")
 @Path("/agendamentos-aulas")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)

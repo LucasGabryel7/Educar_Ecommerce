@@ -23,10 +23,12 @@ import br.unitins.repository.AulaTeoricaRepository;
 import br.unitins.service.AlunoService;
 import br.unitins.service.AulaTeoricaService;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 
 @QuarkusTest
+@TestSecurity(user = "administrador-teste", roles = "ADMIN")
 public class PedidoResourceTest {
 
     @Inject

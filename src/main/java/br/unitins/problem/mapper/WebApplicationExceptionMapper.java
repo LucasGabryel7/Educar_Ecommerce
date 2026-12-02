@@ -3,6 +3,7 @@ package br.unitins.problem.mapper;
 import jakarta.annotation.Priority;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
@@ -32,7 +33,14 @@ public class WebApplicationExceptionMapper extends BaseExceptionMapper
 
         String typeUrn = "urn:problem-type:http-" + statusCode;
 
-        return buildResponse(statusEnum != null ? statusEnum : Response.Status.INTERNAL_SERVER_ERROR,
+        Response resposta = buildResponse(statusEnum != null ? statusEnum : Response.Status.INTERNAL_SERVER_ERROR,
                 typeUrn, title, detail);
+        if (statusEnum == Response.Status.UNAUTHORIZED) {
+            String desafio = exception.getResponse().getHeaderString(HttpHeaders.WWW_AUTHENTICATE);
+            if (desafio != null) {
+                return Response.fromResponse(resposta).header(HttpHeaders.WWW_AUTHENTICATE, desafio).build();
+            }
+        }
+        return resposta;
     }
 }

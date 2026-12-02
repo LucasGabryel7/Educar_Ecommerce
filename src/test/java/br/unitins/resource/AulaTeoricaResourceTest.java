@@ -10,9 +10,11 @@ import org.junit.jupiter.api.Test;
 
 import br.unitins.dto.AulaTeoricaDTO;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 
 @QuarkusTest
+@TestSecurity(user = "administrador-teste", roles = "ADMIN")
 public class AulaTeoricaResourceTest {
 
     @Test

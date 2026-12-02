@@ -40,10 +40,12 @@ import br.unitins.service.CategoriaHabilitacaoService;
 import br.unitins.service.InstrutorService;
 import br.unitins.service.VeiculoService;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 
 @QuarkusTest
+@TestSecurity(user = "administrador-teste", roles = "ADMIN")
 public class AgendamentoAulaResourceTest {
 
     @Inject
