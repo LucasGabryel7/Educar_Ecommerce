@@ -1,0 +1,45 @@
+package br.unitins.resource;
+
+import br.unitins.dto.LoginDTO;
+import br.unitins.dto.TokenResponseDTO;
+import br.unitins.dto.UsuarioResponseDTO;
+import br.unitins.service.AuthService;
+import br.unitins.service.UsuarioAutenticadoService;
+import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.inject.Inject;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+
+@Path("/auth")
+@Produces(MediaType.APPLICATION_JSON)
+public class AuthResource {
+    @Inject
+    AuthService auth;
+
+    @Inject
+    UsuarioAutenticadoService usuarioAtual;
+
+    @POST
+    @Path("/login")
+    @PermitAll
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response login(@NotNull @Valid LoginDTO credenciais) {
+        TokenResponseDTO resposta = auth.login(credenciais);
+        return Response.ok(resposta).header("Cache-Control", "no-store").build();
+    }
+
+    @GET
+    @Path("/me")
+    @RolesAllowed({"ADMIN", "CLIENTE"})
+    public UsuarioResponseDTO me() {
+        return usuarioAtual.identificar();
+    }
+}

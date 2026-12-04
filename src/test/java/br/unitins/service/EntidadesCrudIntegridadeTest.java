@@ -141,7 +141,7 @@ public class EntidadesCrudIntegridadeTest {
 
     @Test
     public void testAlunoCrudEUnicidadeCpf() {
-        String cpfUnico = "123.456.789-99";
+        String cpfUnico = "123.456.780-62";
 
         AlunoDTO dto = new AlunoDTO("Joao da Silva", cpfUnico, "9999-8888", "joao.teste@gmail.com", true);
         AlunoResponseDTO criado = alunoService.cadastrar(dto);
@@ -231,7 +231,7 @@ public class EntidadesCrudIntegridadeTest {
                 "Autoescola Hist Teste", "44.555.666/0001-77", "3214-0000", "hist@autoescola.com", "Rua D"));
 
         AlunoResponseDTO aluno = alunoService.cadastrar(new AlunoDTO(
-                "Aluno Hist", "777.666.555-44", "9111-2222", "aluno.hist@gmail.com", true));
+                "Aluno Hist", "777.666.556-83", "9111-2222", "aluno.hist@gmail.com", true));
 
         InstrutorResponseDTO instrutor = instrutorService.cadastrar(new InstrutorDTO(
                 "Instrutor Hist", "666.555.444-33", "REG-HIST-99", "9222-3333", true,

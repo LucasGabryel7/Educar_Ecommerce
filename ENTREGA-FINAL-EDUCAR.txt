@@ -1,0 +1,18 @@
+Segue o checklist das funcionalidades que deverão ser implementadas no Web Service REST do sistema de e-commerce desenvolvido ao longo do semestre.
+
+📋 Checklist de funcionalidades
+
+* 5 CRUDs;
+* Busca de produtos para o e-commerce (novo DTO);
+* Busca de produto por ID (novo DTO);
+* Lista de desejos (JWT);
+* Login de administrador e cliente;
+* Busca de endereços por cliente (JWT);
+* Compra de produtos (JWT);
+* Histórico de compras (JWT);
+* Edição de dados do usuário (JWT);
+* Alteração de senha (JWT);
+* Recuperação de senha (esqueci minha senha);
+* Cadastro de usuário do e-commerce (simples e completo).
+
+⭐ Pontuação extra: implementação da autenticação e autorização utilizando Keycloak (+0,5 ponto).

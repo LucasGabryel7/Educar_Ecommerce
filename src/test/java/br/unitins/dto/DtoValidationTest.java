@@ -1,5 +1,6 @@
 package br.unitins.dto;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -11,6 +12,9 @@ import java.util.Set;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
@@ -82,7 +86,7 @@ public class DtoValidationTest {
     public void testAlunoDtoValidation() {
         // Válido
         AlunoDTO valido = new AlunoDTO(
-                "Maria Fernandes", "111.222.333-44", "(63) 98888-7777", "maria@gmail.com", true);
+                "Maria Fernandes", "111.222.333-96", "(63) 98888-7777", "maria@gmail.com", true);
         assertTrue(validator.validate(valido).isEmpty());
 
         // E-mail inválido e CPF inválido
@@ -92,6 +96,48 @@ public class DtoValidationTest {
         assertFalse(violations.isEmpty());
         assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("cpf")));
         assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("email")));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"123.456.789-09,true", "12345678909,true", "12345678900,false",
+            "123.456.789-00,false", "11111111111,false", "111.111.111-11,false"})
+    void validaCpfNosTresContratos(String cpf, boolean valido) {
+        assertEquals(valido, validator.validateValue(AlunoDTO.class, "cpf", cpf).isEmpty());
+        assertEquals(valido, validator.validateValue(CadastroCompletoDTO.class, "cpf", cpf).isEmpty());
+        assertEquals(valido, validator.validateValue(CompletarCadastroDTO.class, "cpf", cpf).isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {" A ", "    "})
+    void rejeitaNomeAbaixoDoMinimoDepoisDeRemoverEspacos(String nome) {
+        assertFalse(validator.validateProperty(new AlunoDTO(nome, null, null, null, null), "nome").isEmpty());
+        assertFalse(validator.validateProperty(new CadastroSimplesDTO(nome, null, null), "nome").isEmpty());
+        assertFalse(validator.validateProperty(
+                new CadastroCompletoDTO(nome, null, null, null, null), "nome").isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {" 1234567 ", "        "})
+    void rejeitaTelefoneAbaixoDoMinimoDepoisDeRemoverEspacos(String telefone) {
+        assertFalse(validator.validateProperty(
+                new AlunoDTO(null, null, telefone, null, null), "telefone").isEmpty());
+        assertFalse(validator.validateProperty(
+                new CadastroCompletoDTO(null, null, null, null, telefone), "telefone").isEmpty());
+        assertFalse(validator.validateProperty(new CompletarCadastroDTO(null, telefone), "telefone").isEmpty());
+    }
+
+    @Test
+    void aceitaNomeETelefoneNoLimiteComEspacosExternos() {
+        String nome = " " + "A".repeat(100) + " ";
+        String telefone = " " + "1".repeat(20) + " ";
+        String cpf = "12345678909";
+        String email = "cliente@example.test";
+        String senha = "senha de teste";
+
+        assertTrue(validator.validate(new AlunoDTO(nome, cpf, telefone, email, true)).isEmpty());
+        assertTrue(validator.validate(new CadastroSimplesDTO(nome, email, senha)).isEmpty());
+        assertTrue(validator.validate(new CadastroCompletoDTO(nome, email, senha, cpf, telefone)).isEmpty());
+        assertTrue(validator.validate(new CompletarCadastroDTO(cpf, telefone)).isEmpty());
     }
 
     @Test

@@ -14,9 +14,11 @@ import br.unitins.dto.AulaTeoricaDTO;
 import br.unitins.dto.ItemPacoteAulaDTO;
 import br.unitins.dto.PacoteAulasDTO;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 
 @QuarkusTest
+@TestSecurity(user = "administrador-teste", roles = "ADMIN")
 public class PacoteAulasResourceTest {
 
     private Long idOfertaBase;

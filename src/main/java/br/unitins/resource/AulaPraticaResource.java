@@ -6,6 +6,7 @@ import java.util.List;
 import br.unitins.dto.AulaPraticaDTO;
 import br.unitins.dto.AulaPraticaResponseDTO;
 import br.unitins.service.AulaPraticaService;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
@@ -20,6 +21,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+@RolesAllowed("ADMIN")
 @Path("/aulas-praticas")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)

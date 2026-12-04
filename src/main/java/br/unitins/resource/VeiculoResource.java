@@ -5,6 +5,7 @@ import java.util.List;
 import br.unitins.dto.VeiculoDTO;
 import br.unitins.dto.VeiculoResponseDTO;
 import br.unitins.service.VeiculoService;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
@@ -19,6 +20,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+@RolesAllowed("ADMIN")
 @Path("/veiculos")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)

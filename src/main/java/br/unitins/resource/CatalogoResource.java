@@ -5,6 +5,7 @@ import java.util.List;
 import br.unitins.dto.OfertaAulaDetalheDTO;
 import br.unitins.dto.OfertaAulaResumoDTO;
 import br.unitins.service.CatalogoService;
+import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -13,6 +14,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
+@PermitAll
 @Path("/catalogo")
 @Produces(MediaType.APPLICATION_JSON)
 public class CatalogoResource {

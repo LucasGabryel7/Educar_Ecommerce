@@ -6,6 +6,7 @@ import java.util.List;
 import br.unitins.dto.PacoteAulasDTO;
 import br.unitins.dto.PacoteAulasResponseDTO;
 import br.unitins.service.PacoteAulasService;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
@@ -20,6 +21,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+@RolesAllowed("ADMIN")
 @Path("/pacotes-aulas")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)

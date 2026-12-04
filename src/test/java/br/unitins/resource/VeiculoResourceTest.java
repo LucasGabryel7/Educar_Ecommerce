@@ -20,10 +20,12 @@ import br.unitins.repository.CategoriaHabilitacaoRepository;
 import br.unitins.service.AutoescolaService;
 import br.unitins.service.CategoriaHabilitacaoService;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 
 @QuarkusTest
+@TestSecurity(user = "administrador-teste", roles = "ADMIN")
 public class VeiculoResourceTest {
 
     @Inject

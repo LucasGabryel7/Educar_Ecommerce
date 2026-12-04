@@ -23,10 +23,12 @@ import br.unitins.repository.AulaTeoricaRepository;
 import br.unitins.service.AlunoService;
 import br.unitins.service.AulaTeoricaService;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 
 @QuarkusTest
+@TestSecurity(user = "administrador-teste", roles = "ADMIN")
 public class PedidoResourceTest {
 
     @Inject
@@ -46,11 +48,11 @@ public class PedidoResourceTest {
 
     @BeforeEach
     public void setup() {
-        AlunoResponseDTO aluno = alunoRepository.findByCpf("99988877766")
+        AlunoResponseDTO aluno = alunoRepository.findByCpf("99988877803")
                 .map(AlunoResponseDTO::fromEntity)
                 .orElseGet(() -> alunoService.cadastrar(new AlunoDTO(
                         "Aluno Pedido Rest Test",
-                        "999.888.777-66",
+                        "999.888.778-03",
                         "9999-8888",
                         "aluno.pedido.rest@email.com",
                         true
@@ -118,11 +120,11 @@ public class PedidoResourceTest {
 
     @Test
     public void testCadastrarComAlunoInativoRetorna400() {
-        AlunoResponseDTO inativo = alunoRepository.findByCpf("88877766655")
+        AlunoResponseDTO inativo = alunoRepository.findByCpf("88877766603")
                 .map(AlunoResponseDTO::fromEntity)
                 .orElseGet(() -> alunoService.cadastrar(new AlunoDTO(
                         "Aluno Inativo Resource Test",
-                        "888.777.666-55",
+                        "888.777.666-03",
                         "9111-2222",
                         "aluno.inativo.resource@email.com",
                         false

@@ -40,10 +40,12 @@ import br.unitins.service.CategoriaHabilitacaoService;
 import br.unitins.service.InstrutorService;
 import br.unitins.service.VeiculoService;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 
 @QuarkusTest
+@TestSecurity(user = "administrador-teste", roles = "ADMIN")
 public class AgendamentoAulaResourceTest {
 
     @Inject
@@ -106,11 +108,11 @@ public class AgendamentoAulaResourceTest {
                 .orElseGet(() -> categoriaService.cadastrar(new CategoriaHabilitacaoDTO("B", "Carros de Passeio")));
 
         // 3. Aluno
-        AlunoResponseDTO aluno = alunoRepository.findByCpf("77766655588")
+        AlunoResponseDTO aluno = alunoRepository.findByCpf("77766655500")
                 .map(AlunoResponseDTO::fromEntity)
                 .orElseGet(() -> alunoService.cadastrar(new AlunoDTO(
                         "Aluno Agenda Rest",
-                        "777.666.555-88",
+                        "777.666.555-00",
                         "9888-7777",
                         "aluno.agenda.rest@email.com",
                         true

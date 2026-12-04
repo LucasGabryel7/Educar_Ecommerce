@@ -1,8 +1,9 @@
 package br.unitins.dto;
 
+import org.hibernate.validator.constraints.br.CPF;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record AlunoDTO(
@@ -12,10 +13,7 @@ public record AlunoDTO(
     String nome,
 
     @NotBlank(message = "O CPF é obrigatório.")
-    @Pattern(
-        regexp = "(^\\d{11}$)|(^\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}$)",
-        message = "O CPF deve conter 11 dígitos numéricos ou o formato 000.000.000-00."
-    )
+    @CPF(message = "O CPF informado é inválido.")
     String cpf,
 
     @NotBlank(message = "O telefone é obrigatório.")
@@ -29,4 +27,9 @@ public record AlunoDTO(
 
     Boolean ativo
 
-) {}
+) {
+    public AlunoDTO {
+        nome = nome == null ? null : nome.strip();
+        telefone = telefone == null ? null : telefone.strip();
+    }
+}
