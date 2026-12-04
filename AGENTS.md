@@ -4,6 +4,8 @@
 
 O Educar E-commerce é o projeto acadêmico de Web Service REST desenvolvido ao longo do semestre no contexto da Unitins. O sistema aplica o e-commerce ao domínio de autoescola, com cadastro e gestão de alunos, autoescolas, instrutores, veículos, categorias de habilitação, ofertas de aula, agendamentos e pedidos. A evolução do sistema deve atender ao checklist do professor em `ENTREGA-FINAL-EDUCAR.txt`.
 
+Use o projeto do professor exclusivamente como referência técnica. Melhorias tecnicamente justificadas são permitidas, preservando a arquitetura e as funcionalidades existentes.
+
 ## Requisitos do professor
 
 1. Implementar cinco CRUDs.
@@ -11,7 +13,7 @@ O Educar E-commerce é o projeto acadêmico de Web Service REST desenvolvido ao 
 3. Buscar produto por ID com um novo DTO.
 4. Disponibilizar lista de desejos com JWT.
 5. Disponibilizar login de administrador e cliente.
-6. Buscar endereços por cliente com JWT.
+6. Busca de endereços por cliente com JWT dispensada pelo professor. Endereços de clientes estão fora do escopo.
 7. Permitir compra de produtos com JWT.
 8. Disponibilizar histórico de compras com JWT.
 9. Permitir edição de dados do usuário com JWT.
@@ -49,7 +51,19 @@ Use `BigDecimal` para preços, subtotais, totais e demais valores monetários, i
 
 SmallRye JWT valida tokens RS256 e BCrypt (custo 12) protege senhas. A entidade `Usuario` representa a identidade de segurança e pode ter um vínculo 1:1 opcional e sem cascata com `Aluno`. Os perfis de autorização são `ADMIN` e `CLIENTE`. O catálogo e o login são públicos. Os recursos administrativos exigem `ADMIN`. A conta e o perfil são revalidados no banco a cada autenticação JWT.
 
-- Preserve os testes existentes e crie testes para toda nova funcionalidade. Os 105 testes aprovados constituem um resultado histórico, ainda não reproduzido nesta auditoria.
+- `GET /usuarios/me` e `PATCH /usuarios/me` exigem `CLIENTE` e identificam a conta pelo ID no subject do JWT. A troca de e-mail atualiza a credencial de login. JWTs já emitidos continuam vinculados ao mesmo ID e seguem a validade e as revalidações vigentes.
+- O PATCH aceita nome, e-mail e telefone, este último para contas vinculadas a um aluno. Campos omitidos conservam o valor. Corpo vazio, campos explicitamente nulos e atributos desconhecidos geram HTTP 400. A troca efetiva de e-mail exige `senhaAtual`.
+- Em escritas sobre uma conta vinculada, bloqueie primeiro `Usuario` e depois acesse `Aluno`. Nome e e-mail são sincronizados na mesma transação. O CRUD administrativo sincroniza o nome e exige o e-mail vigente da conta em atualizações de alunos vinculados.
+- `PATCH /usuarios/me/senha` exige `CLIENTE`, valida a senha atual e atualiza o hash BCrypt e a versão de autenticação na mesma transação, sob bloqueio de `Usuario`. Nome e e-mail podem mudar sem incrementar a versão.
+- O JWT mantém o ID no subject e inclui a versão na claim obrigatória `auth_version`. A autenticação compara a claim com o valor do banco. Tokens de versão anterior ou emitidos antes da introdução da claim exigem novo login. O login lê o hash e a versão da mesma linha antes de validar a senha.
+- A coluna `usuario.versao_autenticacao` é `bigint NOT NULL DEFAULT 0`. A atualização de esquema do Hibernate inicializa as contas preexistentes com zero.
+- A recuperação pública retorna `202` com mensagem genérica. O processamento usa fila em memória com capacidade limitada e só emite para `CLIENTE` ativo, com intervalo mínimo de 60 segundos por conta.
+- A recuperação usa 256 bits aleatórios e guarda apenas o SHA-256 do código em `recuperacao_senha`, com um registro por conta e validade padrão de 15 minutos. Emissão, redefinição e revogação bloqueiam primeiro `Usuario`. A redefinição consome o código e incrementa a versão JWT na mesma transação. Troca autenticada de senha ou de e-mail revoga códigos pendentes.
+- O Quarkus Mailer envia o código após a confirmação da transação, somente ao endereço da conta. Os testes usam uma caixa simulada. Registre falhas operacionais sem incluir destinatários, códigos, hashes ou conteúdo do e-mail.
+- A lista de desejos pertence a `Usuario` e aceita as três modalidades de oferta do catálogo para contas `CLIENTE`, inclusive com cadastro simples. Projete os dados vigentes da oferta no DTO de resumo em uma consulta, com ordenação decrescente pela criação do favorito e pelo seu ID.
+- Serialize adições e remoções pelo bloqueio de `Usuario`. O banco garante unicidade por usuário e oferta e remove apenas as associações de favoritos quando a oferta ou a conta é efetivamente excluída. As restrições dos CRUDs administrativos continuam aplicáveis.
+
+- Preserve as funcionalidades e os testes existentes. Crie testes para toda nova funcionalidade. As execuções confirmadas registraram 137 testes aprovados em 02/12/2026, 190 em 03/12/2026 às 23:08, 202 às 23:30 e 213 às 23:56. Todas tiveram 0 falhas, 0 erros e 0 testes ignorados.
 - O banco local padrão é `autoescola`, com geração de esquema `update`. O perfil `%test` usa `autoescola_test` com `drop-and-create`. Antes de executar a suíte, confirme o perfil e o destino efetivo da conexão, incluindo sobrescritas de configuração, e use um banco de testes isolado e descartável. A proteção de `TestCleanup` cobre a limpeza de agendamentos e atua depois da inicialização do Hibernate.
 - É proibido armazenar senhas em texto puro. Use hash apropriado para senhas e mantenha credenciais de infraestrutura fora do código versionado. É proibido expor credenciais, tokens e outros dados sensíveis em respostas, logs, código, documentação ou relatórios.
 - Restrinja as alterações ao escopo autorizado e preserve as alterações locais existentes. É proibido realizar commits ou pushes sem autorização explícita.

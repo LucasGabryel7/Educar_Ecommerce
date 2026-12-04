@@ -19,7 +19,7 @@ public class AlunoResourceTest {
     public void testCadastrarEBuscarPorId() {
         AlunoDTO dto = new AlunoDTO(
                 "Lucas Aluno Rest",
-                "111.222.333-01",
+                "111.222.333-96",
                 "(63) 98888-1111",
                 "lucas.rest@email.com",
                 true
@@ -34,7 +34,7 @@ public class AlunoResourceTest {
                 .statusCode(201)
                 .body("id", notNullValue())
                 .body("nome", equalTo("Lucas Aluno Rest"))
-                .body("cpf", equalTo("11122233301"))
+                .body("cpf", equalTo("11122233396"))
             .extract()
                 .path("id");
 
@@ -68,7 +68,7 @@ public class AlunoResourceTest {
 
     @Test
     public void testCadastrarCpfDuplicadoRetorna400() {
-        String cpf = "222.333.444-02";
+        String cpf = "222.333.444-05";
 
         AlunoDTO dto1 = new AlunoDTO(
                 "Aluno Original",
@@ -129,8 +129,8 @@ public class AlunoResourceTest {
 
     @Test
     public void testBuscarPorCpf() {
-        String cpfFormatado = "333.444.555-03";
-        String cpfNormalizado = "33344455503";
+        String cpfFormatado = "333.444.555-08";
+        String cpfNormalizado = "33344455508";
 
         AlunoDTO dto = new AlunoDTO(
                 "Aluno Busca CPF",
@@ -161,7 +161,7 @@ public class AlunoResourceTest {
     public void testAtualizarEExcluir() {
         AlunoDTO dto = new AlunoDTO(
                 "Aluno Atualizar Excluir",
-                "444.555.666-04",
+                "444.555.666-19",
                 "9888-4444",
                 "atualizar.aluno@email.com",
                 true
@@ -179,7 +179,7 @@ public class AlunoResourceTest {
 
         AlunoDTO dtoAtualizado = new AlunoDTO(
                 "Aluno Atualizado Com Sucesso",
-                "444.555.666-04",
+                "444.555.666-19",
                 "9888-4999",
                 "atualizado.aluno@email.com",
                 false

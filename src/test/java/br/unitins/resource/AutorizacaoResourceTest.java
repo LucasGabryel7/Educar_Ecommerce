@@ -85,6 +85,7 @@ class AutorizacaoResourceTest {
         JsonPath claims = lerJson(partes[1]);
         assertEquals(admin.getId().toString(), claims.getString("sub"));
         assertEquals(List.of("ADMIN"), claims.getList("groups"));
+        assertEquals("0", claims.getString("auth_version"));
         assertEquals(1800L, claims.getLong("exp") - claims.getLong("iat"));
         given().auth().oauth2(token).get("/auth/me").then().statusCode(200);
     }
@@ -114,6 +115,20 @@ class AutorizacaoResourceTest {
                         given().auth().oauth2(invalido).get("/auth/me").statusCode(), caso));
     }
 
+    @Test
+    void exigeNovoLoginParaTokenAnteriorAClaimOuComVersaoIncompativel() {
+        long agora = Instant.now().getEpochSecond();
+        String emissor = "urn:educar:test:auth";
+        String audiencia = "educar-test-api";
+        String legado = baseToken(emissor, audiencia, agora, agora + 120).sign();
+        String outraVersao = baseToken(emissor, audiencia, agora, agora + 120)
+                .claim("auth_version", "1").sign();
+
+        given().auth().oauth2(legado).get("/auth/me").then().statusCode(401);
+        given().auth().oauth2(outraVersao).get("/auth/me").then().statusCode(401);
+        given().auth().oauth2(login(admin)).get("/pedidos").then().statusCode(200);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"desativar", "excluir", "rebaixar"})
     void invalidaPrivilegiosAposAlteracaoDaConta(String alteracao) {
@@ -129,6 +144,11 @@ class AutorizacaoResourceTest {
     }
 
     private io.smallrye.jwt.build.JwtClaimsBuilder token(String emissor, String audiencia, long iat, long exp) {
+        return baseToken(emissor, audiencia, iat, exp)
+                .claim("auth_version", Long.toString(admin.getVersaoAutenticacao()));
+    }
+
+    private io.smallrye.jwt.build.JwtClaimsBuilder baseToken(String emissor, String audiencia, long iat, long exp) {
         return Jwt.issuer(emissor).audience(audiencia).subject(admin.getId().toString())
                 .groups(Set.of("ADMIN")).issuedAt(iat).expiresAt(exp);
     }

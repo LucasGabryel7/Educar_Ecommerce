@@ -21,11 +21,15 @@ public enum TipoOfertaAula {
     }
 
     public static TipoOfertaAula fromEntity(OfertaAula oferta) {
-        return switch (oferta) {
-            case AulaPratica aula -> AULA_PRATICA;
-            case AulaTeorica aula -> AULA_TEORICA;
-            case PacoteAulas pacote -> PACOTE_AULAS;
-            default -> throw new IllegalArgumentException("Tipo de oferta desconhecido.");
-        };
+        return fromEntityClass(oferta.getClass());
+    }
+
+    public static TipoOfertaAula fromEntityClass(Class<?> classe) {
+        for (TipoOfertaAula tipo : values()) {
+            if (tipo.entidade.isAssignableFrom(classe)) {
+                return tipo;
+            }
+        }
+        throw new IllegalArgumentException("Tipo de oferta desconhecido.");
     }
 }

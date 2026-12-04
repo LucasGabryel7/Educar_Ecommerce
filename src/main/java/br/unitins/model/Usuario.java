@@ -2,6 +2,8 @@ package br.unitins.model;
 
 import java.util.Locale;
 
+import org.hibernate.annotations.ColumnDefault;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -23,6 +25,10 @@ public class Usuario extends DefaultEntity {
 
     @Column(nullable = false, length = 60)
     private String senhaHash;
+
+    @Column(name = "versao_autenticacao", nullable = false)
+    @ColumnDefault("0")
+    private long versaoAutenticacao;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
@@ -63,6 +69,15 @@ public class Usuario extends DefaultEntity {
         return senhaHash;
     }
 
+    public long getVersaoAutenticacao() {
+        return versaoAutenticacao;
+    }
+
+    public void alterarSenhaHash(String novoHash) {
+        versaoAutenticacao = Math.incrementExact(versaoAutenticacao);
+        senhaHash = novoHash;
+    }
+
     public PerfilUsuario getPerfil() {
         return perfil;
     }
@@ -73,5 +88,17 @@ public class Usuario extends DefaultEntity {
 
     public Aluno getAluno() {
         return aluno;
+    }
+
+    public void vincularAluno(Aluno aluno) {
+        this.aluno = aluno;
+    }
+
+    public void alterarNome(String nome) {
+        this.nome = nome;
+    }
+
+    public void alterarEmail(String email) {
+        this.email = normalizarEmail(email);
     }
 }

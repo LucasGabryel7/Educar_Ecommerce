@@ -2,6 +2,7 @@ package br.unitins.service;
 
 import java.nio.charset.StandardCharsets;
 
+import br.unitins.problem.RegraNegocioException;
 import io.quarkus.elytron.security.common.BcryptUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -25,5 +26,21 @@ public class SenhaService {
 
     public boolean verificar(String senha, String hash) {
         return entradaValida(senha) && BcryptUtil.matches(senha, hash);
+    }
+
+    public void validarNovaSenha(String novaSenha, String confirmacao) {
+        if (!novaSenha.equals(confirmacao)) {
+            throw new RegraNegocioException("A confirmação deve ser igual à nova senha.");
+        }
+        if (!entradaValida(novaSenha)) {
+            throw new RegraNegocioException("A nova senha deve respeitar o limite de 72 bytes UTF-8.");
+        }
+    }
+
+    public String gerarHashDiferenteDaSenhaAtual(String novaSenha, String hashAtual) {
+        if (verificar(novaSenha, hashAtual)) {
+            throw new RegraNegocioException("A nova senha deve ser diferente da senha atual.");
+        }
+        return gerarHash(novaSenha);
     }
 }

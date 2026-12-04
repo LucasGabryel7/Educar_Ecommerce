@@ -1,5 +1,7 @@
 package br.unitins.service;
 
+import static br.unitins.service.UsuarioAutenticadoService.CLAIM_VERSAO_AUTENTICACAO;
+
 import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
@@ -52,7 +54,9 @@ public class AuthService {
             throw new BadRequestException("A senha deve respeitar o limite de 72 bytes UTF-8.");
         }
         Usuario usuario = usuarios.buscarPorEmail(credenciais.email()).orElse(null);
+        // O hash e a versão vêm da mesma leitura, mesmo se a senha mudar durante a verificação BCrypt.
         String hash = usuario == null ? hashAuxiliar : usuario.getSenhaHash();
+        long versaoAutenticacao = usuario == null ? 0 : usuario.getVersaoAutenticacao();
         boolean senhaCorreta = senhas.verificar(credenciais.senha(), hash);
         if (!senhaCorreta || usuario == null || !usuario.isAtivo()) {
             throw new NotAuthorizedException("Credenciais inválidas.", "Bearer");
@@ -61,6 +65,7 @@ public class AuthService {
         long agora = Instant.now().getEpochSecond();
         String token = Jwt.issuer(emissor).audience(audiencia)
                 .subject(usuario.getId().toString()).groups(Set.of(usuario.getPerfil().name()))
+                .claim(CLAIM_VERSAO_AUTENTICACAO, Long.toString(versaoAutenticacao))
                 .issuedAt(agora).expiresAt(agora + validade).sign();
         return new TokenResponseDTO(token, "Bearer", validade, UsuarioResponseDTO.fromEntity(usuario));
     }

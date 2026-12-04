@@ -32,7 +32,7 @@ public class UsuariosDeTeste {
         if (vincularAluno) {
             aluno = new Aluno();
             aluno.setNome("Aluno da autenticação");
-            aluno.setCpf("80952965087");
+            aluno.setCpf("80952965038");
             aluno.setEmail("aluno.jwt@example.test");
             aluno.setTelefone("0000-0000");
             entityManager.persist(aluno);

@@ -1,5 +1,7 @@
 package br.unitins.problem.mapper;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+
 import jakarta.annotation.Priority;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.WebApplicationException;
@@ -27,9 +29,12 @@ public class WebApplicationExceptionMapper extends BaseExceptionMapper
         Response.Status statusEnum = Response.Status.fromStatusCode(statusCode);
         String title = statusEnum != null ? statusEnum.getReasonPhrase() : "Erro HTTP";
 
-        String detail = (exception.getMessage() != null && !exception.getMessage().isBlank())
-                ? exception.getMessage()
-                : "Ocorreu um erro ao processar a requisição HTTP.";
+        String detail = "Ocorreu um erro ao processar a requisição HTTP.";
+        if (statusEnum == Response.Status.BAD_REQUEST && exception.getCause() instanceof JsonProcessingException) {
+            detail = "A requisição contém JSON inválido.";
+        } else if (exception.getMessage() != null && !exception.getMessage().isBlank()) {
+            detail = exception.getMessage();
+        }
 
         String typeUrn = "urn:problem-type:http-" + statusCode;
 

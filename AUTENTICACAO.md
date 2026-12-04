@@ -55,7 +55,28 @@ Exemplo de resposta `200`:
 
 Envie `Authorization: Bearer <JWT>` para `GET /auth/me`. A resposta tem a mesma estrutura do campo `usuario`. Entradas inválidas retornam 400, credenciais inválidas retornam 401 e permissões insuficientes retornam 403.
 
-O token RS256 contém `iss`, `sub` (ID da conta), `groups`, `iat`, `exp` e `aud`. O Quarkus valida assinatura e claims. Um augmentor de identidade consulta a conta para cada autenticação JWT e rejeita a identidade se a conta tiver sido removida, desativada ou estiver com perfil diferente. A verificação vale para requisições subsequentes e não cancela uma operação que já tenha sido autorizada. Falhas antes da camada REST usam as respostas de segurança do Quarkus.
+O token RS256 contém `iss`, `sub` (ID da conta), `groups`, `iat`, `exp`, `aud` e `auth_version` (versão de autenticação em formato textual). O Quarkus valida assinatura e claims. Um augmentor de identidade consulta a conta para cada autenticação JWT e exige que ela esteja ativa, com o perfil e a versão de autenticação presentes no token. A verificação vale para requisições subsequentes. Falhas antes da camada REST usam as respostas de segurança do Quarkus.
+
+A rota `PATCH /usuarios/me/senha` aceita `senhaAtual`, `novaSenha` e `confirmacaoNovaSenha` de um `CLIENTE` autenticado e retorna `204 No Content`. A troca de senha atualiza o hash e incrementa a versão na mesma transação. Faça novo login após a troca ou ao usar um token emitido antes da introdução de `auth_version`. Alterações de nome ou e-mail preservam a versão. Em bancos que usam atualização de esquema pelo Hibernate, a coluna `usuario.versao_autenticacao` é criada com valor inicial zero para contas novas e preexistentes.
+
+## Recuperação de senha
+
+- Envie `POST /usuarios/recuperar-senha` com `{"email":"cliente@example.test"}`. Um e-mail com formato válido recebe `202 Accepted` e a mesma mensagem, inclusive quando a conta não é elegível ou está no intervalo mínimo de 60 segundos.
+- Quando chegar a mensagem, copie o código para `POST /usuarios/redefinir-senha` com `{"token":"<codigo-recebido>","novaSenha":"<nova-senha>","confirmacaoNovaSenha":"<nova-senha>"}`. O sucesso retorna `204 No Content`. Em seguida, faça login com a nova senha.
+
+O e-mail contém um código opaco de 256 bits em Base64 URL-safe. O banco guarda apenas seu SHA-256, a associação com a conta, os horários e o estado do último código. A validade padrão é de 15 minutos e pode ser configurada em `EDUCAR_RECUPERACAO_SENHA_VALIDADE` como duração ISO-8601. Uma nova emissão elegível substitui o código anterior. Alterações de senha ou de e-mail invalidam códigos pendentes. A redefinição também invalida JWTs anteriores incrementando `auth_version`.
+
+Para demonstrar no Windows, execute o binário do Mailpit com as interfaces locais:
+
+```powershell
+.\mailpit.exe --listen 127.0.0.1:8025 --smtp 127.0.0.1:1025
+```
+
+Com a aplicação rodando, solicite a recuperação de uma conta `CLIENTE` ativa pelo Swagger UI. Abra a caixa do Mailpit em `http://127.0.0.1:8025/` e copie o código diretamente para a requisição de redefinição. [Instalação do Mailpit](https://mailpit.axllent.org/docs/install/)
+
+Os valores SMTP padrão apontam para esse servidor local na porta 1025. Para outro servidor, configure `QUARKUS_MAILER_HOST`, `QUARKUS_MAILER_PORT` e `QUARKUS_MAILER_FROM`, além de `QUARKUS_MAILER_USERNAME` e `QUARKUS_MAILER_PASSWORD` quando o servidor exigir autenticação. Para segurança no transporte, configure `QUARKUS_MAILER_START_TLS=REQUIRED` ou `QUARKUS_MAILER_TLS=true` conforme o servidor. O perfil de teste usa a caixa simulada do Mailer. [Configuração do Quarkus Mailer](https://quarkus.io/guides/mailer-reference/)
+
+O processamento da solicitação ocorre em uma fila limitada em memória. O envio começa depois da confirmação da transação. Se o SMTP informar falha, a emissão é invalidada e o intervalo mínimo continua valendo. Paradas do processo, fila cheia e atrasos ou rejeições posteriores à aceitação SMTP podem impedir a entrega. Se isso acontecer, aguarde o intervalo e solicite outro código.
 
 ## Atualização de instalações anteriores
 

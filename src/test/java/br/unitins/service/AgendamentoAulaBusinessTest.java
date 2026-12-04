@@ -134,10 +134,10 @@ public class AgendamentoAulaBusinessTest {
         idAulaPraticaA = aulaA.id();
 
         // 4. Aluno
-        AlunoResponseDTO aluno = alunoRepository.findByCpf("99988877701")
+        AlunoResponseDTO aluno = alunoRepository.findByCpf("99988877714")
                 .map(AlunoResponseDTO::fromEntity)
                 .orElseGet(() -> alunoService.cadastrar(new AlunoDTO(
-                        "Aluno Teste Agendamento", "999.888.777-01", "9999-1111", "aluno.agenda@test.com", true)));
+                        "Aluno Teste Agendamento", "999.888.777-14", "9999-1111", "aluno.agenda@test.com", true)));
         idAluno = aluno.id();
 
         // 5. Instrutor habilitado apenas na categoria B

@@ -5,6 +5,7 @@ import java.util.Optional;
 import br.unitins.model.Usuario;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.LockModeType;
 
 @ApplicationScoped
 public class UsuarioRepository implements PanacheRepository<Usuario> {
@@ -13,8 +14,17 @@ public class UsuarioRepository implements PanacheRepository<Usuario> {
         return find("email", Usuario.normalizarEmail(email)).firstResultOptional();
     }
 
+    public Optional<Usuario> buscarPorEmailParaAtualizar(String email) {
+        return find("email", Usuario.normalizarEmail(email)).withLock(LockModeType.PESSIMISTIC_WRITE)
+                .firstResultOptional();
+    }
+
     public boolean existeVinculoComAluno(Long idAluno) {
         return count("aluno.id", idAluno) > 0;
+    }
+
+    public Optional<Usuario> buscarPorAlunoParaAtualizar(Long idAluno) {
+        return find("aluno.id", idAluno).withLock(LockModeType.PESSIMISTIC_WRITE).firstResultOptional();
     }
 
     public void bloquearCriacaoInicial() {

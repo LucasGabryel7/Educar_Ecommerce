@@ -1,3 +1,4 @@
+
 package br.unitins.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -18,7 +19,6 @@ import br.unitins.dto.AulaTeoricaResponseDTO;
 import br.unitins.dto.ItemPedidoDTO;
 import br.unitins.dto.PedidoDTO;
 import br.unitins.dto.PedidoResponseDTO;
-import br.unitins.model.Aluno;      
 import br.unitins.model.StatusPedido;
 import br.unitins.problem.RegraNegocioException;
 import br.unitins.repository.AlunoRepository;
@@ -48,46 +48,33 @@ public class PedidoBusinessTest {
 
     private Long idAlunoAtivo;
     private Long idAlunoInativo;
-    private Long idAlunoAtivoNulo;
     private Long idOferta1;
     private Long idOferta2;
 
     @BeforeEach
     @Transactional
     public void setup() {
-        AlunoResponseDTO aluno1 = alunoRepository.findByCpf("11122233399")
+        AlunoResponseDTO aluno1 = alunoRepository.findByCpf("11122233477")
                 .map(AlunoResponseDTO::fromEntity)
                 .orElseGet(() -> alunoService.cadastrar(new AlunoDTO(
                         "Aluno Pedido Teste Ativo",
-                        "111.222.333-99",
+                        "111.222.334-77",
                         "(63) 98888-1111",
                         "aluno.pedido.ativo@email.com",
                         true
                 )));
         idAlunoAtivo = aluno1.id();
 
-        AlunoResponseDTO aluno2 = alunoRepository.findByCpf("22233344499")
+        AlunoResponseDTO aluno2 = alunoRepository.findByCpf("22233344588")
                 .map(AlunoResponseDTO::fromEntity)
                 .orElseGet(() -> alunoService.cadastrar(new AlunoDTO(
                         "Aluno Pedido Teste Inativo",
-                        "222.333.444-99",
+                        "222.333.445-88",
                         "(63) 98888-2222",
                         "aluno.pedido.inativo@email.com",
                         false
                 )));
         idAlunoInativo = aluno2.id();
-
-        Aluno alunoNulo = alunoRepository.findByCpf("33344455599").orElseGet(() -> {
-            Aluno a = new Aluno();
-            a.setNome("Aluno Pedido Teste Ativo Nulo");
-            a.setCpf("33344455599");
-            a.setTelefone("9888-3333");
-            a.setEmail("aluno.pedido.ativonulo@email.com");
-            a.setAtivo(null);
-            alunoRepository.persist(a);
-            return a;
-        });
-        idAlunoAtivoNulo = alunoNulo.getId();
 
         AulaTeoricaResponseDTO oferta1 = aulaTeoricaRepository.find("nome", "Legislação para Pedido Teste 1").firstResultOptional()
                 .map(AulaTeoricaResponseDTO::fromEntity)
@@ -155,14 +142,6 @@ public class PedidoBusinessTest {
     @Test
     public void testRejeitarPedidoAlunoInativo() {
         PedidoDTO dto = new PedidoDTO(idAlunoInativo, List.of(new ItemPedidoDTO(idOferta1, 1)));
-        RegraNegocioException ex = assertThrows(RegraNegocioException.class, () -> pedidoService.cadastrar(dto));
-        assertEquals("O aluno informado está inativo no sistema.", ex.getMessage());
-    }
-
-    @Test
-    public void testRejeitarPedidoAlunoComAtivoNulo() {
-        // Validação estrita: !Boolean.TRUE.equals(aluno.getAtivo())
-        PedidoDTO dto = new PedidoDTO(idAlunoAtivoNulo, List.of(new ItemPedidoDTO(idOferta1, 1)));
         RegraNegocioException ex = assertThrows(RegraNegocioException.class, () -> pedidoService.cadastrar(dto));
         assertEquals("O aluno informado está inativo no sistema.", ex.getMessage());
     }

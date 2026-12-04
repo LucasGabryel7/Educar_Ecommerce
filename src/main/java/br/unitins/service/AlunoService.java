@@ -5,14 +5,17 @@ import java.util.List;
 import br.unitins.dto.AlunoDTO;
 import br.unitins.dto.AlunoResponseDTO;
 import br.unitins.model.Aluno;
+import br.unitins.model.Usuario;
 import br.unitins.problem.RegraNegocioException;
 import br.unitins.repository.AgendamentoAulaRepository;
 import br.unitins.repository.AlunoRepository;
 import br.unitins.repository.UsuarioRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.Response.Status;
 
 @ApplicationScoped
 public class AlunoService {
@@ -86,8 +89,18 @@ public class AlunoService {
 
     @Transactional
     public AlunoResponseDTO atualizar(Long id, AlunoDTO dto) {
-        Aluno aluno = repository.findByIdOptional(id)
+        // O cadastro só vincula alunos novos. Confirme que o aluno já existe antes de consultar o vínculo.
+        if (repository.count("id", id) == 0) {
+            throw new NotFoundException("Aluno não encontrado.");
+        }
+        Usuario usuario = usuarioRepository.buscarPorAlunoParaAtualizar(id).orElse(null);
+        Aluno aluno = repository.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE)
                 .orElseThrow(() -> new NotFoundException("Aluno não encontrado."));
+
+        String email = usuario == null ? dto.email().trim().toLowerCase() : Usuario.normalizarEmail(dto.email());
+        if (usuario != null && !usuario.getEmail().equals(email)) {
+            throw new RegraNegocioException("O e-mail de login só pode ser alterado pelo titular da conta.", Status.CONFLICT);
+        }
 
         String cpfNormalizado = normalizarDocumento(dto.cpf());
         repository.findByCpf(cpfNormalizado).ifPresent(existente -> {
@@ -99,9 +112,12 @@ public class AlunoService {
         aluno.setNome(dto.nome().trim());
         aluno.setCpf(cpfNormalizado);
         aluno.setTelefone(dto.telefone().trim());
-        aluno.setEmail(dto.email().trim().toLowerCase());
+        aluno.setEmail(email);
         if (dto.ativo() != null) {
             aluno.setAtivo(dto.ativo());
+        }
+        if (usuario != null) {
+            usuario.alterarNome(aluno.getNome());
         }
 
         return AlunoResponseDTO.fromEntity(aluno);
