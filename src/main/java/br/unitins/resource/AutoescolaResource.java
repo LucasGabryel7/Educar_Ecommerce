@@ -2,6 +2,8 @@ package br.unitins.resource;
 
 import java.util.List;
 
+import org.jboss.logging.Logger;
+
 import br.unitins.dto.AutoescolaDTO;
 import br.unitins.dto.AutoescolaResponseDTO;
 import br.unitins.service.AutoescolaService;
@@ -25,36 +27,42 @@ import jakarta.ws.rs.core.Response;
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
 public class AutoescolaResource {
+    private static final Logger LOG = Logger.getLogger(AutoescolaResource.class);
 
     @Inject
     AutoescolaService service;
 
     @GET
     public List<AutoescolaResponseDTO> listarTodos() {
+        LOG.debug("Listagem de autoescolas.");
         return service.listarTodos();
     }
 
     @GET
     @Path("/{id}")
     public AutoescolaResponseDTO buscarPorId(@PathParam("id") Long id) {
+        LOG.debug("Consulta de autoescolas por ID.");
         return service.buscarPorId(id);
     }
 
     @GET
     @Path("/busca")
     public List<AutoescolaResponseDTO> buscarPorNome(@QueryParam("nome") String nome) {
+        LOG.debug("Consulta de autoescolas por nome.");
         return service.buscarPorNome(nome);
     }
 
     @GET
     @Path("/cnpj/{cnpj}")
     public AutoescolaResponseDTO buscarPorCnpj(@PathParam("cnpj") String cnpj) {
+        LOG.debug("Consulta de autoescolas por CNPJ.");
         return service.buscarPorCnpj(cnpj);
     }
 
     @POST
     public Response cadastrar(@Valid AutoescolaDTO dto) {
         AutoescolaResponseDTO resposta = service.cadastrar(dto);
+        LOG.info("Autoescola cadastrada.");
         return Response.status(Response.Status.CREATED).entity(resposta).build();
     }
 
@@ -63,13 +71,16 @@ public class AutoescolaResource {
     public AutoescolaResponseDTO atualizar(
             @PathParam("id") Long id,
             @Valid AutoescolaDTO dto) {
-        return service.atualizar(id, dto);
+        AutoescolaResponseDTO resposta = service.atualizar(id, dto);
+        LOG.info("Autoescola atualizada.");
+        return resposta;
     }
 
     @DELETE
     @Path("/{id}")
     public Response excluir(@PathParam("id") Long id) {
         service.excluir(id);
+        LOG.info("Autoescola excluída.");
         return Response.noContent().build();
     }
 }

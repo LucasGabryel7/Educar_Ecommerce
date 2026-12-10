@@ -2,6 +2,8 @@ package br.unitins.resource;
 
 import java.util.List;
 
+import org.jboss.logging.Logger;
+
 import br.unitins.dto.PedidoDTO;
 import br.unitins.dto.PedidoResponseDTO;
 import br.unitins.dto.StatusPedidoDTO;
@@ -27,36 +29,42 @@ import jakarta.ws.rs.core.Response;
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 public class PedidoResource {
+    private static final Logger LOG = Logger.getLogger(PedidoResource.class);
 
     @Inject
     PedidoService service;
 
     @GET
     public List<PedidoResponseDTO> listarTodos() {
+        LOG.debug("Listagem de pedidos.");
         return service.listarTodos();
     }
 
     @GET
     @Path("/{id}")
     public PedidoResponseDTO buscarPorId(@PathParam("id") Long id) {
+        LOG.debug("Consulta de pedidos por ID.");
         return service.buscarPorId(id);
     }
 
     @GET
     @Path("/aluno/{alunoId}")
     public List<PedidoResponseDTO> buscarPorAluno(@PathParam("alunoId") Long alunoId) {
+        LOG.debug("Consulta de pedidos por aluno.");
         return service.buscarPorAluno(alunoId);
     }
 
     @GET
     @Path("/status/{status}")
     public List<PedidoResponseDTO> buscarPorStatus(@PathParam("status") String status) {
+        LOG.debug("Consulta de pedidos por status.");
         return service.buscarPorStatus(status);
     }
 
     @POST
     public Response cadastrar(@Valid PedidoDTO dto) {
         PedidoResponseDTO resposta = service.cadastrar(dto);
+        LOG.infof("Pedido administrativo cadastrado (id=%d).", resposta.id());
         return Response.status(Response.Status.CREATED).entity(resposta).build();
     }
 
@@ -67,17 +75,22 @@ public class PedidoResource {
             @PathParam("id") Long id,
             @QueryParam("status") String statusQuery,
             @Valid StatusPedidoDTO dto) {
+        PedidoResponseDTO resposta;
         if (statusQuery != null && !statusQuery.isBlank()) {
-            return service.atualizarStatus(id, statusQuery);
+            resposta = service.atualizarStatus(id, statusQuery);
+        } else {
+            StatusPedido status = (dto != null) ? dto.status() : null;
+            resposta = service.atualizarStatus(id, status);
         }
-        StatusPedido status = (dto != null) ? dto.status() : null;
-        return service.atualizarStatus(id, status);
+        LOG.infof("Atualização de status do pedido concluída (id=%d).", id);
+        return resposta;
     }
 
     @DELETE
     @Path("/{id}")
     public Response excluir(@PathParam("id") Long id) {
         service.excluir(id);
+        LOG.infof("Pedido administrativo excluído (id=%d).", id);
         return Response.noContent().build();
     }
 }
