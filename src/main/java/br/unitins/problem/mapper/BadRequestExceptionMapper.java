@@ -7,6 +7,8 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+
 /**
  * Mapeador global para BadRequestException (HTTP 400).
  * Produz resposta no formato Problem Details RFC 9457 com media type application/problem+json.
@@ -21,9 +23,9 @@ public class BadRequestExceptionMapper extends BaseExceptionMapper
 
     @Override
     public Response toResponse(BadRequestException exception) {
-        String detail = (exception.getMessage() != null && !exception.getMessage().isBlank())
-                ? exception.getMessage()
-                : "A requisição enviada é inválida ou contém sintaxe incorreta.";
+        String detail = exception.getCause() instanceof JsonProcessingException
+                ? "A requisição contém JSON inválido."
+                : detalhePublico(exception, "A requisição enviada é inválida ou contém sintaxe incorreta.");
 
         return buildResponse(Response.Status.BAD_REQUEST, TYPE_URI, TITLE, detail);
     }

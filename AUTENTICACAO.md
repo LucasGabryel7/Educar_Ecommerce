@@ -105,6 +105,12 @@ O processamento da solicitação ocorre em uma fila limitada em memória. O envi
 
 Tokens emitidos com o grupo legado `Usuario` exigem novo login. Se houver registros legados ou uma restrição de perfil que ainda aceite o valor antigo, planeje uma migração autorizada antes de iniciar a aplicação atualizada. Com a aplicação parada, faça backup e confira os valores existentes e a definição do esquema. Em uma transação, ajuste a restrição de perfil conforme necessário, converta apenas as linhas de `Usuario` para `CLIENTE`, valide a contagem e reaplique uma restrição que aceite `ADMIN` e `CLIENTE`. Reverta caso qualquer verificação falhe. A mesma alteração de restrição pode ser necessária em uma tabela vazia criada no esquema anterior.
 
-A limitação de tentativas de login fica pendente para a auditoria final de segurança do backend.
+## Limitação de tentativas de login
+
+O servidor conta recusas de credenciais por endereço IP da conexão, independentemente do e-mail informado ou da existência da conta. Por padrão, a quinta recusa dentro de cinco minutos ainda retorna o `401` genérico e inicia uma pausa de cinco minutos para aquela origem. Durante a pausa, o login responde `429` com Problem Details e `Retry-After` em segundos. A limitação afeta apenas novos logins. JWTs já emitidos continuam seguindo suas regras de validade.
+
+As propriedades `educar.login.max-falhas`, `educar.login.janela`, `educar.login.bloqueio` e `educar.login.max-origens` configuram a política. Use durações ISO-8601 nas propriedades de tempo. Tentativas em andamento ocupam vagas enquanto o BCrypt é executado. Se elas ocuparem todas as vagas disponíveis, o servidor pode responder `429` temporariamente. Em caso de capacidade cheia, novas origens recebem `429`. Novas tentativas acionam a limpeza de entradas expiradas, no máximo uma vez por minuto.
+
+O Quarkus está configurado para usar o endereço da conexão direta. Atrás de um proxy reverso ou NAT, clientes que compartilham um endereço também compartilham a cota. O limite está em memória por instância e reinicia com o processo. Origens distribuídas ou instâncias distintas têm cotas independentes. Os logs de autenticação omitem credenciais, e-mails, tokens e IPs.
 
 [JWT e RBAC no Quarkus](https://quarkus.io/guides/security-jwt/) · [Assinatura de JWT no Quarkus](https://quarkus.io/guides/security-jwt-build/)

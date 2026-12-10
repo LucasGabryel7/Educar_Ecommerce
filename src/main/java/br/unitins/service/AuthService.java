@@ -8,6 +8,8 @@ import java.util.UUID;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import br.unitins.problem.DetalheHttpPublico.RequisicaoInvalida;
+import br.unitins.problem.DetalheHttpPublico.CredenciaisInvalidas;
 import br.unitins.dto.LoginDTO;
 import br.unitins.dto.TokenResponseDTO;
 import br.unitins.dto.UsuarioResponseDTO;
@@ -18,8 +20,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.BadRequestException;
-import jakarta.ws.rs.NotAuthorizedException;
 
 @ApplicationScoped
 public class AuthService {
@@ -51,7 +51,7 @@ public class AuthService {
     @Transactional
     public TokenResponseDTO login(LoginDTO credenciais) {
         if (!senhas.entradaValida(credenciais.senha())) {
-            throw new BadRequestException("A senha deve respeitar o limite de 72 bytes UTF-8.");
+            throw new RequisicaoInvalida("A senha deve respeitar o limite de 72 bytes UTF-8.");
         }
         Usuario usuario = usuarios.buscarPorEmail(credenciais.email()).orElse(null);
         // O hash e a versão vêm da mesma leitura, mesmo se a senha mudar durante a verificação BCrypt.
@@ -59,7 +59,7 @@ public class AuthService {
         long versaoAutenticacao = usuario == null ? 0 : usuario.getVersaoAutenticacao();
         boolean senhaCorreta = senhas.verificar(credenciais.senha(), hash);
         if (!senhaCorreta || usuario == null || !usuario.isAtivo()) {
-            throw new NotAuthorizedException("Credenciais inválidas.", "Bearer");
+            throw new CredenciaisInvalidas();
         }
 
         long agora = Instant.now().getEpochSecond();

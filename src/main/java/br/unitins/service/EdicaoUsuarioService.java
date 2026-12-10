@@ -2,6 +2,7 @@ package br.unitins.service;
 
 import org.hibernate.exception.ConstraintViolationException;
 
+import br.unitins.problem.DetalheHttpPublico.RequisicaoInvalida;
 import br.unitins.dto.EditarUsuarioDTO;
 import br.unitins.dto.UsuarioMeResponseDTO;
 import br.unitins.model.Aluno;
@@ -13,7 +14,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.core.Response.Status;
 
 @ApplicationScoped
@@ -78,7 +78,7 @@ public class EdicaoUsuarioService {
 
     private void confirmarAlteracaoDeEmail(Usuario usuario, EditarUsuarioDTO dto) {
         if (!senhas.verificar(dto.senhaAtual(), usuario.getSenhaHash())) {
-            throw new BadRequestException("Confirme a senha atual para alterar o e-mail.");
+            throw new RequisicaoInvalida("Confirme a senha atual para alterar o e-mail.");
         }
         if (usuarios.buscarPorEmail(dto.email()).isPresent()) {
             throw emailDuplicado();

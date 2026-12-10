@@ -4,6 +4,7 @@ import jakarta.ws.rs.core.Response.Status;
 
 /**
  * Exceção lançada quando uma regra de negócio ou validação semântica é violada.
+ * Seu detalhe faz parte da resposta HTTP e deve ser escrito pela aplicação com dados públicos.
  */
 public class RegraNegocioException extends RuntimeException {
 

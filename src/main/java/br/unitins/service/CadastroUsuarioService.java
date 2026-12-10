@@ -2,6 +2,7 @@ package br.unitins.service;
 
 import org.hibernate.exception.ConstraintViolationException;
 
+import br.unitins.problem.DetalheHttpPublico.RequisicaoInvalida;
 import br.unitins.dto.CadastroCompletoDTO;
 import br.unitins.dto.CadastroSimplesDTO;
 import br.unitins.dto.CadastroUsuarioResponseDTO;
@@ -16,7 +17,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.core.Response.Status;
 
 @ApplicationScoped
@@ -55,7 +55,7 @@ public class CadastroUsuarioService {
             throw new RegraNegocioException("O cadastro já está completo.", Status.CONFLICT);
         }
         if (usuario.getEmail().length() > 100) {
-            throw new BadRequestException("Para completar o cadastro, o e-mail da conta deve ter até 100 caracteres.");
+            throw new RequisicaoInvalida("Para completar o cadastro, o e-mail da conta deve ter até 100 caracteres.");
         }
         vincularNovoAluno(usuario, dto.cpf(), dto.telefone());
         return CadastroUsuarioResponseDTO.fromEntity(usuario);
@@ -63,7 +63,7 @@ public class CadastroUsuarioService {
 
     private Usuario novaConta(String nome, String email, String senha) {
         if (!senhas.entradaValida(senha)) {
-            throw new BadRequestException("A senha deve respeitar o limite de 72 bytes UTF-8.");
+            throw new RequisicaoInvalida("A senha deve respeitar o limite de 72 bytes UTF-8.");
         }
         if (usuarios.buscarPorEmail(email).isPresent()) {
             throw emailDuplicado();

@@ -2,6 +2,7 @@ package br.unitins.service;
 
 import java.util.List;
 
+import br.unitins.problem.DetalheHttpPublico.RecursoNaoEncontrado;
 import br.unitins.dto.CategoriaHabilitacaoDTO;
 import br.unitins.dto.CategoriaHabilitacaoResponseDTO;
 import br.unitins.model.CategoriaHabilitacao;
@@ -13,7 +14,6 @@ import br.unitins.repository.VeiculoRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.NotFoundException;
 
 @ApplicationScoped
 public class CategoriaHabilitacaoService {
@@ -39,7 +39,7 @@ public class CategoriaHabilitacaoService {
 
     public CategoriaHabilitacaoResponseDTO buscarPorId(Long id) {
         CategoriaHabilitacao categoria = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Categoria de habilitação não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Categoria de habilitação não encontrada."));
         return CategoriaHabilitacaoResponseDTO.fromEntity(categoria);
     }
 
@@ -54,7 +54,7 @@ public class CategoriaHabilitacaoService {
     public CategoriaHabilitacaoResponseDTO cadastrar(CategoriaHabilitacaoDTO dto) {
         String nomeNormalizado = dto.nome().trim().toUpperCase();
         if (repository.find("upper(nome)", nomeNormalizado).firstResultOptional().isPresent()) {
-            throw new RegraNegocioException("Já existe uma categoria de habilitação cadastrada com o nome '" + nomeNormalizado + "'.");
+            throw new RegraNegocioException("Já existe uma categoria de habilitação cadastrada com o nome informado.");
         }
 
         CategoriaHabilitacao categoria = new CategoriaHabilitacao();
@@ -67,12 +67,12 @@ public class CategoriaHabilitacaoService {
     @Transactional
     public CategoriaHabilitacaoResponseDTO atualizar(Long id, CategoriaHabilitacaoDTO dto) {
         CategoriaHabilitacao categoria = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Categoria de habilitação não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Categoria de habilitação não encontrada."));
 
         String nomeNormalizado = dto.nome().trim().toUpperCase();
         repository.find("upper(nome)", nomeNormalizado).firstResultOptional().ifPresent(existente -> {
             if (!existente.getId().equals(id)) {
-                throw new RegraNegocioException("Já existe uma categoria de habilitação cadastrada com o nome '" + nomeNormalizado + "'.");
+                throw new RegraNegocioException("Já existe uma categoria de habilitação cadastrada com o nome informado.");
             }
         });
 
@@ -84,7 +84,7 @@ public class CategoriaHabilitacaoService {
     @Transactional
     public void excluir(Long id) {
         CategoriaHabilitacao categoria = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Categoria de habilitação não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Categoria de habilitação não encontrada."));
 
         if (!aulaPraticaRepository.findByCategoria(id).isEmpty()) {
             throw new RegraNegocioException("Não é possível excluir a categoria pois existem aulas práticas vinculadas a ela.");

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 
+import br.unitins.problem.DetalheHttpPublico.RecursoNaoEncontrado;
 import br.unitins.dto.AgendamentoAulaDTO;
 import br.unitins.dto.AgendamentoAulaResponseDTO;
 import br.unitins.model.AgendamentoAula;
@@ -24,7 +25,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.NotFoundException;
 
 @ApplicationScoped
 public class AgendamentoAulaService {
@@ -53,7 +53,7 @@ public class AgendamentoAulaService {
 
     public AgendamentoAulaResponseDTO buscarPorId(Long id) {
         AgendamentoAula agendamento = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Agendamento de aula não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Agendamento de aula não encontrado."));
         return AgendamentoAulaResponseDTO.fromEntity(agendamento);
     }
 
@@ -121,7 +121,7 @@ public class AgendamentoAulaService {
     @Transactional
     public AgendamentoAulaResponseDTO atualizar(Long id, AgendamentoAulaDTO dto) {
         AgendamentoAula agendamento = repository.buscarParaEscrita(id)
-                .orElseThrow(() -> new NotFoundException("Agendamento de aula não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Agendamento de aula não encontrado."));
         return atualizar(agendamento, dto);
     }
 
@@ -156,7 +156,7 @@ public class AgendamentoAulaService {
     @Transactional
     public AgendamentoAulaResponseDTO atualizarStatus(Long id, StatusAgendamento novoStatus) {
         AgendamentoAula agendamento = repository.buscarParaEscrita(id)
-                .orElseThrow(() -> new NotFoundException("Agendamento de aula não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Agendamento de aula não encontrado."));
 
         if (novoStatus == null) {
             throw new RegraNegocioException("O novo status não pode ser nulo.");
@@ -176,7 +176,7 @@ public class AgendamentoAulaService {
     @Transactional
     public void excluir(Long id) {
         AgendamentoAula agendamento = repository.buscarParaEscrita(id)
-                .orElseThrow(() -> new NotFoundException("Agendamento de aula não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Agendamento de aula não encontrado."));
 
         // Se o agendamento já foi concluído ou confirmado, cancelamento deve ser a opção preferencial
         if (agendamento.getStatus() == StatusAgendamento.CONCLUIDO) {
@@ -225,7 +225,7 @@ public class AgendamentoAulaService {
             bloquear.apply(anterior);
         }
         T recurso = bloquear.apply(atual)
-                .orElseThrow(() -> new NotFoundException(tipo + " com ID " + atual + " não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado(tipo + " com ID " + atual + " não encontrado."));
         if (anterior != null && anterior > atual) {
             bloquear.apply(anterior);
         }
@@ -234,7 +234,7 @@ public class AgendamentoAulaService {
 
     private AulaPratica validarECarregarAulaPratica(Long id) {
         return aulaPraticaRepository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Aula prática com ID " + id + " não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Aula prática com ID " + id + " não encontrada."));
     }
 
     private void validarCompatibilidadeCategorias(AulaPratica aula, Instrutor instrutor, Veiculo veiculo) {

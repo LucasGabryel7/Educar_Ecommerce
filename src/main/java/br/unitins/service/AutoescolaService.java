@@ -2,6 +2,7 @@ package br.unitins.service;
 
 import java.util.List;
 
+import br.unitins.problem.DetalheHttpPublico.RecursoNaoEncontrado;
 import br.unitins.dto.AutoescolaDTO;
 import br.unitins.dto.AutoescolaResponseDTO;
 import br.unitins.model.Autoescola;
@@ -12,7 +13,6 @@ import br.unitins.repository.VeiculoRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.NotFoundException;
 
 @ApplicationScoped
 public class AutoescolaService {
@@ -36,7 +36,7 @@ public class AutoescolaService {
     @Transactional
     public AutoescolaResponseDTO buscarPorId(Long id) {
         Autoescola autoescola = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Autoescola não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Autoescola não encontrada."));
         return AutoescolaResponseDTO.fromEntity(autoescola);
     }
 
@@ -50,7 +50,7 @@ public class AutoescolaService {
     public AutoescolaResponseDTO buscarPorCnpj(String cnpj) {
         String cnpjNormalizado = normalizarDocumento(cnpj);
         Autoescola autoescola = repository.findByCnpj(cnpjNormalizado)
-                .orElseThrow(() -> new NotFoundException("Autoescola com CNPJ informado não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Autoescola com CNPJ informado não encontrada."));
         return AutoescolaResponseDTO.fromEntity(autoescola);
     }
 
@@ -75,7 +75,7 @@ public class AutoescolaService {
     @Transactional
     public AutoescolaResponseDTO atualizar(Long id, AutoescolaDTO dto) {
         Autoescola autoescola = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Autoescola não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Autoescola não encontrada."));
 
         String cnpjNormalizado = normalizarDocumento(dto.cnpj());
         repository.findByCnpj(cnpjNormalizado).ifPresent(existente -> {
@@ -96,7 +96,7 @@ public class AutoescolaService {
     @Transactional
     public void excluir(Long id) {
         Autoescola autoescola = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Autoescola não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Autoescola não encontrada."));
 
         if (!instrutorRepository.findByAutoescola(id).isEmpty()) {
             throw new RegraNegocioException("Não é possível excluir a autoescola pois existem instrutores vinculados a ela.");

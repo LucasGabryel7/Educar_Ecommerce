@@ -21,9 +21,7 @@ public class NotFoundExceptionMapper extends BaseExceptionMapper
 
     @Override
     public Response toResponse(NotFoundException exception) {
-        String detail = (exception.getMessage() != null && !exception.getMessage().isBlank())
-                ? exception.getMessage()
-                : "O recurso solicitado não foi encontrado no servidor.";
+        String detail = detalhePublico(exception, "O recurso solicitado não foi encontrado no servidor.");
 
         return buildResponse(Response.Status.NOT_FOUND, TYPE_URI, TITLE, detail);
     }

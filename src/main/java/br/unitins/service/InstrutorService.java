@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import br.unitins.problem.DetalheHttpPublico.RecursoNaoEncontrado;
 import br.unitins.dto.InstrutorDTO;
 import br.unitins.dto.InstrutorResponseDTO;
 import br.unitins.model.Autoescola;
@@ -17,7 +18,6 @@ import br.unitins.repository.InstrutorRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.NotFoundException;
 
 @ApplicationScoped
 public class InstrutorService {
@@ -43,7 +43,7 @@ public class InstrutorService {
 
     public InstrutorResponseDTO buscarPorId(Long id) {
         Instrutor instrutor = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Instrutor não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Instrutor não encontrado."));
         return InstrutorResponseDTO.fromEntity(instrutor);
     }
 
@@ -57,7 +57,7 @@ public class InstrutorService {
     public InstrutorResponseDTO buscarPorCpf(String cpf) {
         String cpfNormalizado = normalizarDocumento(cpf);
         Instrutor instrutor = repository.findByCpf(cpfNormalizado)
-                .orElseThrow(() -> new NotFoundException("Instrutor com o CPF informado não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Instrutor com o CPF informado não encontrado."));
         return InstrutorResponseDTO.fromEntity(instrutor);
     }
 
@@ -88,7 +88,7 @@ public class InstrutorService {
         }
 
         Autoescola autoescola = autoescolaRepository.findByIdOptional(dto.idAutoescola())
-                .orElseThrow(() -> new NotFoundException("Autoescola não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Autoescola não encontrada."));
 
         Set<CategoriaHabilitacao> categorias = carregarCategorias(dto.idsCategorias());
 
@@ -108,7 +108,7 @@ public class InstrutorService {
     @Transactional
     public InstrutorResponseDTO atualizar(Long id, InstrutorDTO dto) {
         Instrutor instrutor = repository.buscarParaEscrita(id)
-                .orElseThrow(() -> new NotFoundException("Instrutor não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Instrutor não encontrado."));
 
         String cpfNormalizado = normalizarDocumento(dto.cpf());
         repository.findByCpf(cpfNormalizado).ifPresent(existente -> {
@@ -125,7 +125,7 @@ public class InstrutorService {
         });
 
         Autoescola autoescola = autoescolaRepository.findByIdOptional(dto.idAutoescola())
-                .orElseThrow(() -> new NotFoundException("Autoescola não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Autoescola não encontrada."));
 
         Set<CategoriaHabilitacao> categorias = carregarCategorias(dto.idsCategorias());
 
@@ -145,7 +145,7 @@ public class InstrutorService {
     @Transactional
     public void excluir(Long id) {
         Instrutor instrutor = repository.buscarParaEscrita(id)
-                .orElseThrow(() -> new NotFoundException("Instrutor não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Instrutor não encontrado."));
 
         long totalAgendamentos = agendamentoRepository.countByInstrutor(id);
         if (totalAgendamentos > 0) {
@@ -165,7 +165,7 @@ public class InstrutorService {
         Set<CategoriaHabilitacao> categorias = new HashSet<>();
         for (Long catId : ids) {
             CategoriaHabilitacao categoria = categoriaRepository.findByIdOptional(catId)
-                    .orElseThrow(() -> new NotFoundException("Categoria de habilitação com ID " + catId + " não encontrada."));
+                    .orElseThrow(() -> new RecursoNaoEncontrado("Categoria de habilitação com ID " + catId + " não encontrada."));
             categorias.add(categoria);
         }
         return categorias;

@@ -6,7 +6,9 @@ import br.unitins.dto.LoginDTO;
 import br.unitins.dto.TokenResponseDTO;
 import br.unitins.dto.UsuarioResponseDTO;
 import br.unitins.service.AuthService;
+import br.unitins.service.LimitadorLogin;
 import br.unitins.service.UsuarioAutenticadoService;
+import io.vertx.core.http.HttpServerRequest;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -18,6 +20,7 @@ import jakarta.ws.rs.NotAuthorizedException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
@@ -31,16 +34,19 @@ public class AuthResource {
     AuthService auth;
 
     @Inject
+    LimitadorLogin limitador;
+
+    @Inject
     UsuarioAutenticadoService usuarioAtual;
 
     @POST
     @Path("/login")
     @PermitAll
     @Consumes(MediaType.APPLICATION_JSON)
-    public Response login(@NotNull @Valid LoginDTO credenciais) {
+    public Response login(@NotNull @Valid LoginDTO credenciais, @Context HttpServerRequest requisicao) {
         TokenResponseDTO resposta;
         try {
-            resposta = auth.login(credenciais);
+            resposta = limitador.executar(requisicao.remoteAddress().hostAddress(), () -> auth.login(credenciais));
         } catch (NotAuthorizedException e) {
             LOG.warn("Tentativa de login recusada.");
             throw e;

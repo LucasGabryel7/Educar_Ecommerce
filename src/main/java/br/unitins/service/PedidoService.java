@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import br.unitins.problem.DetalheHttpPublico.RecursoNaoEncontrado;
 import br.unitins.dto.CompraPedidoDTO;
 import br.unitins.dto.ItemPedidoDTO;
 import br.unitins.dto.PedidoClienteResponseDTO;
@@ -25,7 +26,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response.Status;
 
 @ApplicationScoped
@@ -53,7 +53,7 @@ public class PedidoService {
 
     public PedidoResponseDTO buscarPorId(Long id) {
         Pedido pedido = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Pedido não encontrado."));
         return PedidoResponseDTO.fromEntity(pedido);
     }
 
@@ -63,7 +63,7 @@ public class PedidoService {
         }
 
         alunoRepository.findByIdOptional(alunoId)
-                .orElseThrow(() -> new NotFoundException("Aluno não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Aluno não encontrado."));
 
         return repository.findByAluno(alunoId)
                 .stream()
@@ -91,7 +91,7 @@ public class PedidoService {
         try {
             status = StatusPedido.valueOf(statusStr.trim().toUpperCase());
         } catch (IllegalArgumentException e) {
-            throw new RegraNegocioException("Status de pedido inválido: " + statusStr);
+            throw new RegraNegocioException("Status de pedido inválido.");
         }
 
         return buscarPorStatus(status);
@@ -108,7 +108,7 @@ public class PedidoService {
         }
 
         Aluno aluno = alunoRepository.findByIdOptional(dto.idAluno(), LockModeType.PESSIMISTIC_READ)
-                .orElseThrow(() -> new NotFoundException("Aluno com ID " + dto.idAluno() + " não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Aluno com ID " + dto.idAluno() + " não encontrado."));
 
         if (!Boolean.TRUE.equals(aluno.getAtivo())) {
             throw new RegraNegocioException("O aluno informado está inativo no sistema.");
@@ -153,10 +153,10 @@ public class PedidoService {
     public PedidoClienteResponseDTO buscarCompra(Long id) {
         Usuario usuario = usuarioAutenticado.exigirClienteAtual(LockModeType.NONE);
         if (usuario.getAluno() == null) {
-            throw new NotFoundException("Pedido não encontrado.");
+            throw new RecursoNaoEncontrado("Pedido não encontrado.");
         }
         return repository.buscarCompra(usuario.getAluno().getId(), id)
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Pedido não encontrado."));
     }
 
     private Pedido criarPedido(Aluno aluno, List<ItemPedidoDTO> itens, boolean compraCliente) {
@@ -176,11 +176,11 @@ public class PedidoService {
         for (ItemPedidoDTO itemDTO : itens) {
             OfertaAula oferta = ofertas.get(itemDTO.idOferta());
             if (oferta == null) {
-                throw new NotFoundException("Oferta de aula com ID " + itemDTO.idOferta() + " não encontrada.");
+                throw new RecursoNaoEncontrado("Oferta de aula com ID " + itemDTO.idOferta() + " não encontrada.");
             }
 
             if (oferta.getPreco() == null || oferta.getPreco().compareTo(BigDecimal.ZERO) <= 0) {
-                throw new RegraNegocioException("A oferta '" + oferta.getNome() + "' possui preço inválido para comercialização.");
+                throw new RegraNegocioException("Uma oferta do pedido possui preço inválido para comercialização.");
             }
 
             BigDecimal precoUnitario = oferta.getPreco();
@@ -221,7 +221,7 @@ public class PedidoService {
     @Transactional
     public PedidoResponseDTO atualizarStatus(Long id, StatusPedido novoStatus) {
         Pedido pedido = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Pedido não encontrado."));
 
         if (novoStatus == null) {
             throw new RegraNegocioException("O novo status não pode ser nulo.");
@@ -241,7 +241,7 @@ public class PedidoService {
         try {
             novoStatus = StatusPedido.valueOf(statusStr.trim().toUpperCase());
         } catch (IllegalArgumentException e) {
-            throw new RegraNegocioException("Status de pedido inválido: " + statusStr);
+            throw new RegraNegocioException("Status de pedido inválido.");
         }
 
         return atualizarStatus(id, novoStatus);
@@ -250,7 +250,7 @@ public class PedidoService {
     @Transactional
     public void excluir(Long id) {
         Pedido pedido = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Pedido não encontrado."));
 
         if (pedido.isCompraCliente()) {
             throw new RegraNegocioException("O pedido faz parte do histórico do cliente. "

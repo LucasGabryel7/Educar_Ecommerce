@@ -3,6 +3,8 @@ package br.unitins.service;
 import java.math.BigDecimal;
 import java.util.List;
 
+import br.unitins.problem.DetalheHttpPublico.RequisicaoInvalida;
+import br.unitins.problem.DetalheHttpPublico.RecursoNaoEncontrado;
 import br.unitins.dto.OfertaAulaDetalheDTO;
 import br.unitins.dto.OfertaAulaResumoDTO;
 import br.unitins.dto.TipoOfertaAula;
@@ -10,8 +12,6 @@ import br.unitins.repository.OfertaAulaRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.BadRequestException;
-import jakarta.ws.rs.NotFoundException;
 
 @ApplicationScoped
 public class CatalogoService {
@@ -24,7 +24,7 @@ public class CatalogoService {
         BigDecimal minimo = lerPreco(precoMin, "precoMin");
         BigDecimal maximo = lerPreco(precoMax, "precoMax");
         if (minimo != null && maximo != null && minimo.compareTo(maximo) > 0) {
-            throw new BadRequestException("precoMin deve ser menor ou igual a precoMax.");
+            throw new RequisicaoInvalida("precoMin deve ser menor ou igual a precoMax.");
         }
 
         return repository.buscar(nome, tipoOferta == null ? null : tipoOferta.entidade(), minimo, maximo)
@@ -37,7 +37,7 @@ public class CatalogoService {
     public OfertaAulaDetalheDTO buscarPorId(Long id) {
         return repository.findByIdOptional(id)
                 .map(OfertaAulaDetalheDTO::fromEntity)
-                .orElseThrow(() -> new NotFoundException("Oferta de aula não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Oferta de aula não encontrada."));
     }
 
     private TipoOfertaAula lerTipo(String tipo) {
@@ -47,7 +47,7 @@ public class CatalogoService {
         try {
             return TipoOfertaAula.valueOf(tipo);
         } catch (IllegalArgumentException e) {
-            throw new BadRequestException("tipo deve ser AULA_PRATICA, AULA_TEORICA ou PACOTE_AULAS.");
+            throw new RequisicaoInvalida("tipo deve ser AULA_PRATICA, AULA_TEORICA ou PACOTE_AULAS.");
         }
     }
 
@@ -59,10 +59,10 @@ public class CatalogoService {
         try {
             preco = new BigDecimal(valor);
         } catch (NumberFormatException e) {
-            throw new BadRequestException(campo + " deve ser um número decimal.");
+            throw new RequisicaoInvalida(campo + " deve ser um número decimal.");
         }
         if (preco.signum() < 0) {
-            throw new BadRequestException(campo + " deve ser maior ou igual a zero.");
+            throw new RequisicaoInvalida(campo + " deve ser maior ou igual a zero.");
         }
         return preco;
     }

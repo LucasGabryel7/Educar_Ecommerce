@@ -3,6 +3,7 @@ package br.unitins.service;
 import java.time.Year;
 import java.util.List;
 
+import br.unitins.problem.DetalheHttpPublico.RecursoNaoEncontrado;
 import br.unitins.dto.VeiculoDTO;
 import br.unitins.dto.VeiculoResponseDTO;
 import br.unitins.model.Autoescola;
@@ -17,7 +18,6 @@ import br.unitins.repository.VeiculoRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.NotFoundException;
 
 @ApplicationScoped
 public class VeiculoService {
@@ -43,14 +43,14 @@ public class VeiculoService {
 
     public VeiculoResponseDTO buscarPorId(Long id) {
         Veiculo veiculo = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Veículo não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Veículo não encontrado."));
         return VeiculoResponseDTO.fromEntity(veiculo);
     }
 
     public VeiculoResponseDTO buscarPorPlaca(String placa) {
         String placaNormalizada = normalizarPlaca(placa);
         Veiculo veiculo = repository.findByPlaca(placaNormalizada)
-                .orElseThrow(() -> new NotFoundException("Veículo com a placa informada não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Veículo com a placa informada não encontrado."));
         return VeiculoResponseDTO.fromEntity(veiculo);
     }
 
@@ -85,10 +85,10 @@ public class VeiculoService {
         validarAnoFabricacao(dto.anoFabricacao());
 
         Autoescola autoescola = autoescolaRepository.findByIdOptional(dto.idAutoescola())
-                .orElseThrow(() -> new NotFoundException("Autoescola não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Autoescola não encontrada."));
 
         CategoriaHabilitacao categoria = categoriaRepository.findByIdOptional(dto.idCategoriaHabilitacao())
-                .orElseThrow(() -> new NotFoundException("Categoria de habilitação não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Categoria de habilitação não encontrada."));
 
         Veiculo veiculo = new Veiculo();
         veiculo.setPlaca(placaNormalizada);
@@ -111,7 +111,7 @@ public class VeiculoService {
     @Transactional
     public VeiculoResponseDTO atualizar(Long id, VeiculoDTO dto) {
         Veiculo veiculo = repository.buscarParaEscrita(id)
-                .orElseThrow(() -> new NotFoundException("Veículo não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Veículo não encontrado."));
 
         String placaNormalizada = normalizarPlaca(dto.placa());
         repository.findByPlaca(placaNormalizada).ifPresent(existente -> {
@@ -123,10 +123,10 @@ public class VeiculoService {
         validarAnoFabricacao(dto.anoFabricacao());
 
         Autoescola autoescola = autoescolaRepository.findByIdOptional(dto.idAutoescola())
-                .orElseThrow(() -> new NotFoundException("Autoescola não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Autoescola não encontrada."));
 
         CategoriaHabilitacao categoria = categoriaRepository.findByIdOptional(dto.idCategoriaHabilitacao())
-                .orElseThrow(() -> new NotFoundException("Categoria de habilitação não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Categoria de habilitação não encontrada."));
 
         veiculo.setPlaca(placaNormalizada);
         veiculo.setMarca(dto.marca().trim());
@@ -153,7 +153,7 @@ public class VeiculoService {
     @Transactional
     public void excluir(Long id) {
         Veiculo veiculo = repository.buscarParaEscrita(id)
-                .orElseThrow(() -> new NotFoundException("Veículo não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Veículo não encontrado."));
 
         long totalAgendamentos = agendamentoRepository.countByVeiculo(id);
         if (totalAgendamentos > 0) {

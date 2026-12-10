@@ -3,6 +3,7 @@ package br.unitins.service;
 import java.math.BigDecimal;
 import java.util.List;
 
+import br.unitins.problem.DetalheHttpPublico.RecursoNaoEncontrado;
 import br.unitins.dto.AulaPraticaDTO;
 import br.unitins.dto.AulaPraticaResponseDTO;
 import br.unitins.model.AulaPratica;
@@ -15,7 +16,6 @@ import br.unitins.repository.ItemPacoteAulaRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.NotFoundException;
 
 @ApplicationScoped
 public class AulaPraticaService {
@@ -44,7 +44,7 @@ public class AulaPraticaService {
 
     public AulaPraticaResponseDTO buscarPorId(Long id) {
         AulaPratica aula = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Aula prática não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Aula prática não encontrada."));
         return AulaPraticaResponseDTO.fromEntity(aula);
     }
 
@@ -72,7 +72,7 @@ public class AulaPraticaService {
     @Transactional
     public AulaPraticaResponseDTO cadastrar(AulaPraticaDTO dto) {
         CategoriaHabilitacao categoria = categoriaRepository.findByIdOptional(dto.idCategoriaHabilitacao())
-                .orElseThrow(() -> new NotFoundException("Categoria de habilitação não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Categoria de habilitação não encontrada."));
 
         AulaPratica aula = new AulaPratica();
         aula.setNome(dto.nome().trim());
@@ -87,10 +87,10 @@ public class AulaPraticaService {
     @Transactional
     public AulaPraticaResponseDTO atualizar(Long id, AulaPraticaDTO dto) {
         AulaPratica aula = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Aula prática não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Aula prática não encontrada."));
 
         CategoriaHabilitacao categoria = categoriaRepository.findByIdOptional(dto.idCategoriaHabilitacao())
-                .orElseThrow(() -> new NotFoundException("Categoria de habilitação não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Categoria de habilitação não encontrada."));
 
         aula.setNome(dto.nome().trim());
         aula.setDescricao(dto.descricao() != null ? dto.descricao().trim() : null);
@@ -104,7 +104,7 @@ public class AulaPraticaService {
     public void excluir(Long id) {
         exclusaoOferta.bloquear(id);
         AulaPratica aula = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Aula prática não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Aula prática não encontrada."));
 
         exclusaoOferta.validarSemPedidos(id);
         long totalAgendamentos = agendamentoRepository.countByAulaPratica(id);
