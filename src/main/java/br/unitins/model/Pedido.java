@@ -5,6 +5,8 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.hibernate.annotations.ColumnDefault;
+
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -29,6 +31,10 @@ public class Pedido extends DefaultEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private StatusPedido status = StatusPedido.AGUARDANDO_PAGAMENTO;
+
+    @Column(name = "compra_cliente", nullable = false)
+    @ColumnDefault("false")
+    private boolean compraCliente;
 
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ItemPedido> itens = new ArrayList<>();
@@ -55,6 +61,14 @@ public class Pedido extends DefaultEntity {
 
     public void setStatus(StatusPedido status) {
         this.status = status;
+    }
+
+    public boolean isCompraCliente() {
+        return compraCliente;
+    }
+
+    public void registrarCompraCliente() {
+        compraCliente = true;
     }
 
     public List<ItemPedido> getItens() {

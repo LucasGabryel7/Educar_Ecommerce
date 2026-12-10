@@ -13,6 +13,20 @@ import jakarta.enterprise.context.ApplicationScoped;
 
 @ApplicationScoped
 public class OfertaAulaRepository implements PanacheRepository<OfertaAula> {
+    // Nome e preço ficam na raiz da hierarquia JOINED. FOR SHARE permite compras simultâneas
+    // e impede alterações de preço e exclusões até o fim da transação.
+    public List<OfertaAula> buscarParaPedido(List<Long> ids) {
+        List<?> bloqueadas = getEntityManager().createNativeQuery("""
+                select id from oferta_aula where id in (:ids) order by id for share
+                """).setParameter("ids", ids).getResultList();
+        return bloqueadas.isEmpty() ? List.of() : list("id in ?1", bloqueadas);
+    }
+
+    public void bloquearParaExclusao(Long id) {
+        getEntityManager().createNativeQuery("select id from oferta_aula where id = :id for update")
+                .setParameter("id", id).getResultList();
+    }
+
 
     public List<OfertaAula> buscar(String nome, Class<? extends OfertaAula> tipo,
             BigDecimal precoMin, BigDecimal precoMax) {

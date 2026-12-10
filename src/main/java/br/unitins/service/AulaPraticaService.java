@@ -32,6 +32,9 @@ public class AulaPraticaService {
     @Inject
     ItemPacoteAulaRepository itemPacoteAulaRepository;
 
+    @Inject
+    ExclusaoOfertaService exclusaoOferta;
+
     public List<AulaPraticaResponseDTO> listarTodos() {
         return repository.listAll()
                 .stream()
@@ -99,9 +102,11 @@ public class AulaPraticaService {
 
     @Transactional
     public void excluir(Long id) {
+        exclusaoOferta.bloquear(id);
         AulaPratica aula = repository.findByIdOptional(id)
                 .orElseThrow(() -> new NotFoundException("Aula prática não encontrada."));
 
+        exclusaoOferta.validarSemPedidos(id);
         long totalAgendamentos = agendamentoRepository.countByAulaPratica(id);
         if (totalAgendamentos > 0) {
             throw new RegraNegocioException("Não é possível excluir a aula prática pois existem "
@@ -114,6 +119,6 @@ public class AulaPraticaService {
                     + totalPacotes + " pacote(s) de aulas.");
         }
 
-        repository.delete(aula);
+        exclusaoOferta.excluir(aula);
     }
 }

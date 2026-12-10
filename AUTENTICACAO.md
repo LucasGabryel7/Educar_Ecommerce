@@ -34,6 +34,8 @@ Desligue as opções após a criação. A existência de qualquer `ADMIN`, inclu
 | `POST /auth/login` | Público | Público | Público |
 | `GET /catalogo` e `GET /catalogo/{id}` | Público | Público | Público |
 | `GET /auth/me` | 401 | Permitido | Permitido |
+| `POST /usuarios/me/pedidos` | 401 | Permitido com aluno ativo | 403 |
+| `GET /usuarios/me/pedidos` e `GET /usuarios/me/pedidos/{id}` | 401 | Permitido para o titular | 403 |
 | CRUDs administrativos, incluindo alunos e pedidos | 401 | 403 | Permitido |
 
 Envie `POST /auth/login` com `Content-Type: application/json`. Exemplo fictício:
@@ -58,6 +60,27 @@ Envie `Authorization: Bearer <JWT>` para `GET /auth/me`. A resposta tem a mesma 
 O token RS256 contém `iss`, `sub` (ID da conta), `groups`, `iat`, `exp`, `aud` e `auth_version` (versão de autenticação em formato textual). O Quarkus valida assinatura e claims. Um augmentor de identidade consulta a conta para cada autenticação JWT e exige que ela esteja ativa, com o perfil e a versão de autenticação presentes no token. A verificação vale para requisições subsequentes. Falhas antes da camada REST usam as respostas de segurança do Quarkus.
 
 A rota `PATCH /usuarios/me/senha` aceita `senhaAtual`, `novaSenha` e `confirmacaoNovaSenha` de um `CLIENTE` autenticado e retorna `204 No Content`. A troca de senha atualiza o hash e incrementa a versão na mesma transação. Faça novo login após a troca ou ao usar um token emitido antes da introdução de `auth_version`. Alterações de nome ou e-mail preservam a versão. Em bancos que usam atualização de esquema pelo Hibernate, a coluna `usuario.versao_autenticacao` é criada com valor inicial zero para contas novas e preexistentes.
+
+## Compra e histórico
+
+Envie o cabeçalho `Authorization: Bearer <JWT>` nos três endpoints. Para registrar uma compra, use `POST /usuarios/me/pedidos` com `Content-Type: application/json` e informe IDs de ofertas do catálogo.
+
+```json
+{
+  "itens": [
+    {"idOferta": 1, "quantidade": 2},
+    {"idOferta": 5, "quantidade": 1}
+  ]
+}
+```
+
+O POST retorna `201 Created`, com o pedido e o cabeçalho `Location` apontando para seu detalhe. A API associa o pedido ao aluno da conta identificada pelo JWT. Um cadastro incompleto ou aluno inativo recebe `409 Conflict`. São aceitas de 1 a 50 ofertas distintas, com quantidades inteiras de 1 a 1.000 por oferta. Envie cada oferta uma vez. Campos adicionais, duplicatas de oferta e valores que ultrapassem R$ 99.999.999,99 geram `400`. Se uma oferta não existir, o POST retorna `404` e a compra inteira é descartada.
+
+A aula prática, a aula teórica e o pacote usam o preço vigente no catálogo. Para o pacote, vale seu próprio preço cadastrado. O servidor calcula e persiste os valores e inicia o pedido em `AGUARDANDO_PAGAMENTO`. Cada item mantém o ID da oferta, o nome e o preço unitário registrados na compra, além da quantidade e do subtotal. A descrição e a composição atual da oferta podem ser consultadas no catálogo.
+
+`GET /usuarios/me/pedidos` retorna `200 OK` com os pedidos do aluno em ordem de data e ID decrescentes, inclusive os cancelados. Um cadastro simples ou um aluno sem pedidos recebe `[]`. O aluno inativo pode consultar suas compras. Use `GET /usuarios/me/pedidos/{id}` para o detalhe. Um pedido inexistente ou vinculado a outro aluno recebe a mesma resposta `404`.
+
+O módulo administrativo continua podendo cadastrar pedidos e alterar status. O `DELETE /pedidos/{id}` retorna `409` para compras criadas pelo cliente. Para cancelá-las, altere o status para `CANCELADO`. A exclusão administrativa de uma oferta vinculada a um pedido retorna `409` com Problem Details e preserva os favoritos. Quando a oferta pode ser excluída, suas associações de favoritos são removidas.
 
 ## Recuperação de senha
 

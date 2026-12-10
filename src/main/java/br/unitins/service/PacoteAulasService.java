@@ -27,6 +27,9 @@ public class PacoteAulasService {
     @Inject
     OfertaAulaRepository ofertaRepository;
 
+    @Inject
+    ExclusaoOfertaService exclusaoOferta;
+
     public List<PacoteAulasResponseDTO> listarTodos() {
         return repository.listAll()
                 .stream()
@@ -59,7 +62,7 @@ public class PacoteAulasService {
         validarItensEntrada(dto.itens());
 
         // Validação antecipada e atômica de todas as ofertas referenciadas
-        List<ItemPacoteAula> novosItens = processarItens(dto.itens(), null);
+        List<ItemPacoteAula> novosItens = processarItens(dto.itens());
 
         PacoteAulas pacote = new PacoteAulas();
         pacote.setNome(dto.nome().trim());
@@ -85,7 +88,7 @@ public class PacoteAulasService {
         validarItensEntrada(dto.itens());
 
         // Validação antecipada e atômica de todas as ofertas referenciadas
-        List<ItemPacoteAula> novosItens = processarItens(dto.itens(), id);
+        List<ItemPacoteAula> novosItens = processarItens(dto.itens());
 
         pacote.setNome(dto.nome().trim());
         pacote.setDescricao(dto.descricao() != null ? dto.descricao().trim() : null);
@@ -104,13 +107,14 @@ public class PacoteAulasService {
 
     @Transactional
     public void excluir(Long id) {
+        exclusaoOferta.bloquear(id);
         PacoteAulas pacote = repository.findByIdOptional(id)
                 .orElseThrow(() -> new NotFoundException("Pacote de aulas não encontrado."));
 
+        exclusaoOferta.validarSemPedidos(id);
         // A exclusão do pacote remove seus ItemPacoteAula por composição (cascade ALL + orphanRemoval),
         // preservando intactas as entidades OfertaAula (AulaPratica ou AulaTeorica) referenciadas.
-        repository.delete(pacote);
-        repository.flush();
+        exclusaoOferta.excluir(pacote);
     }
 
     private void validarItensEntrada(List<ItemPacoteAulaDTO> itens) {
@@ -119,10 +123,13 @@ public class PacoteAulasService {
         }
     }
 
-    private List<ItemPacoteAula> processarItens(List<ItemPacoteAulaDTO> itensDTO, Long pacoteIdAtual) {
+    private List<ItemPacoteAula> processarItens(List<ItemPacoteAulaDTO> itensDTO) {
         List<ItemPacoteAula> itens = new ArrayList<>();
 
         for (ItemPacoteAulaDTO itemDTO : itensDTO) {
+            if (itemDTO == null) {
+                throw new RegraNegocioException("O item do pacote não pode ser nulo.");
+            }
             if (itemDTO.quantidade() == null || itemDTO.quantidade() < 1) {
                 throw new RegraNegocioException("A quantidade de aulas de cada item deve ser no mínimo 1.");
             }

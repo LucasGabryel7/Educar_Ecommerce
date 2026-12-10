@@ -4,6 +4,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.CoreMatchers.notNullValue;
 
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -114,6 +115,22 @@ public class InstrutorResourceTest {
                 .post("/instrutores")
             .then()
                 .statusCode(400);
+    }
+
+    @Test
+    public void testCadastrarComCategoriaNulaRetornaProblemDetails() {
+        InstrutorDTO dto = new InstrutorDTO("Instrutor Categoria Nula", "555.666.777-11",
+                "REG-REST-NULO", "(63) 98888-5555", true, idAutoescola, Collections.singletonList(null));
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(dto)
+            .when()
+                .post("/instrutores")
+            .then()
+                .statusCode(400)
+                .contentType("application/problem+json")
+                .body("status", equalTo(400));
     }
 
     @Test

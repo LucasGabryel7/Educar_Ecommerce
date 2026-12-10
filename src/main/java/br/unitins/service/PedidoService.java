@@ -2,8 +2,13 @@ package br.unitins.service;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
+import br.unitins.dto.CompraPedidoDTO;
 import br.unitins.dto.ItemPedidoDTO;
+import br.unitins.dto.PedidoClienteResponseDTO;
 import br.unitins.dto.PedidoDTO;
 import br.unitins.dto.PedidoResponseDTO;
 import br.unitins.model.Aluno;
@@ -11,24 +16,27 @@ import br.unitins.model.ItemPedido;
 import br.unitins.model.OfertaAula;
 import br.unitins.model.Pedido;
 import br.unitins.model.StatusPedido;
+import br.unitins.model.Usuario;
 import br.unitins.problem.RegraNegocioException;
 import br.unitins.repository.AlunoRepository;
-import br.unitins.repository.ItemPedidoRepository;
 import br.unitins.repository.OfertaAulaRepository;
 import br.unitins.repository.PedidoRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.Response.Status;
 
 @ApplicationScoped
 public class PedidoService {
+    private static final BigDecimal VALOR_MAXIMO = new BigDecimal("99999999.99");
 
     @Inject
     PedidoRepository repository;
 
     @Inject
-    ItemPedidoRepository itemPedidoRepository;
+    UsuarioAutenticadoService usuarioAutenticado;
 
     @Inject
     AlunoRepository alunoRepository;
@@ -99,7 +107,7 @@ public class PedidoService {
             throw new RegraNegocioException("O ID do aluno é obrigatório.");
         }
 
-        Aluno aluno = alunoRepository.findByIdOptional(dto.idAluno())
+        Aluno aluno = alunoRepository.findByIdOptional(dto.idAluno(), LockModeType.PESSIMISTIC_READ)
                 .orElseThrow(() -> new NotFoundException("Aluno com ID " + dto.idAluno() + " não encontrado."));
 
         if (!Boolean.TRUE.equals(aluno.getAtivo())) {
@@ -110,27 +118,66 @@ public class PedidoService {
             throw new RegraNegocioException("O pedido deve possuir pelo menos um item.");
         }
 
+        return PedidoResponseDTO.fromEntity(criarPedido(aluno, dto.itens(), false));
+    }
+
+    @Transactional
+    public PedidoClienteResponseDTO comprar(CompraPedidoDTO dto) {
+        Usuario usuario = usuarioAutenticado.exigirClienteAtual(LockModeType.PESSIMISTIC_WRITE);
+        if (usuario.getAluno() == null) {
+            throw new RegraNegocioException("Complete o cadastro para realizar compras.", Status.CONFLICT);
+        }
+        Aluno aluno = alunoRepository.findByIdOptional(usuario.getAluno().getId(), LockModeType.PESSIMISTIC_READ)
+                .filter(vinculado -> Boolean.TRUE.equals(vinculado.getAtivo()))
+                .orElseThrow(() -> new RegraNegocioException("O cadastro de aluno está inativo.", Status.CONFLICT));
+
+        List<ItemPedidoDTO> itens = dto.itens().stream()
+                .map(item -> new ItemPedidoDTO(item.idOferta(), item.quantidade()))
+                .toList();
+        if (itens.stream().map(ItemPedidoDTO::idOferta).distinct().count() != itens.size()) {
+            throw new RegraNegocioException("Informe cada oferta uma única vez e indique a quantidade desejada.");
+        }
+        return PedidoClienteResponseDTO.fromEntity(criarPedido(aluno, itens, true));
+    }
+
+    @Transactional
+    public List<PedidoClienteResponseDTO> listarCompras() {
+        Usuario usuario = usuarioAutenticado.exigirClienteAtual(LockModeType.NONE);
+        if (usuario.getAluno() == null) {
+            return List.of();
+        }
+        return repository.listarCompras(usuario.getAluno().getId());
+    }
+
+    @Transactional
+    public PedidoClienteResponseDTO buscarCompra(Long id) {
+        Usuario usuario = usuarioAutenticado.exigirClienteAtual(LockModeType.NONE);
+        if (usuario.getAluno() == null) {
+            throw new NotFoundException("Pedido não encontrado.");
+        }
+        return repository.buscarCompra(usuario.getAluno().getId(), id)
+                .orElseThrow(() -> new NotFoundException("Pedido não encontrado."));
+    }
+
+    private Pedido criarPedido(Aluno aluno, List<ItemPedidoDTO> itens, boolean compraCliente) {
+        itens.forEach(this::validarItem);
+        List<Long> idsOfertas = itens.stream().map(ItemPedidoDTO::idOferta).distinct().toList();
+        Map<Long, OfertaAula> ofertas = ofertaRepository.buscarParaPedido(idsOfertas).stream()
+                .collect(Collectors.toMap(OfertaAula::getId, Function.identity()));
+
         Pedido pedido = new Pedido();
         pedido.setAluno(aluno);
-        pedido.setStatus(StatusPedido.AGUARDANDO_PAGAMENTO);
+        if (compraCliente) {
+            pedido.registrarCompraCliente();
+        }
 
         BigDecimal valorTotal = BigDecimal.ZERO;
 
-        for (ItemPedidoDTO itemDTO : dto.itens()) {
-            if (itemDTO == null) {
-                throw new RegraNegocioException("Item de pedido não pode ser nulo.");
+        for (ItemPedidoDTO itemDTO : itens) {
+            OfertaAula oferta = ofertas.get(itemDTO.idOferta());
+            if (oferta == null) {
+                throw new NotFoundException("Oferta de aula com ID " + itemDTO.idOferta() + " não encontrada.");
             }
-
-            if (itemDTO.idOferta() == null) {
-                throw new RegraNegocioException("O ID da oferta é obrigatório.");
-            }
-
-            if (itemDTO.quantidade() == null || itemDTO.quantidade() < 1) {
-                throw new RegraNegocioException("A quantidade do item deve ser no mínimo 1.");
-            }
-
-            OfertaAula oferta = ofertaRepository.findByIdOptional(itemDTO.idOferta())
-                    .orElseThrow(() -> new NotFoundException("Oferta de aula com ID " + itemDTO.idOferta() + " não encontrada."));
 
             if (oferta.getPreco() == null || oferta.getPreco().compareTo(BigDecimal.ZERO) <= 0) {
                 throw new RegraNegocioException("A oferta '" + oferta.getNome() + "' possui preço inválido para comercialização.");
@@ -150,10 +197,25 @@ public class PedidoService {
             valorTotal = valorTotal.add(subtotal);
         }
 
+        if (valorTotal.compareTo(VALOR_MAXIMO) > 0) {
+            throw new RegraNegocioException("O valor total do pedido excede o limite permitido.");
+        }
         pedido.setValorTotal(valorTotal);
 
         repository.persist(pedido);
-        return PedidoResponseDTO.fromEntity(pedido);
+        return pedido;
+    }
+
+    private void validarItem(ItemPedidoDTO item) {
+        if (item == null) {
+            throw new RegraNegocioException("Item de pedido não pode ser nulo.");
+        }
+        if (item.idOferta() == null) {
+            throw new RegraNegocioException("O ID da oferta é obrigatório.");
+        }
+        if (item.quantidade() == null || item.quantidade() < 1) {
+            throw new RegraNegocioException("A quantidade do item deve ser no mínimo 1.");
+        }
     }
 
     @Transactional
@@ -190,6 +252,10 @@ public class PedidoService {
         Pedido pedido = repository.findByIdOptional(id)
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado."));
 
+        if (pedido.isCompraCliente()) {
+            throw new RegraNegocioException("O pedido faz parte do histórico do cliente. "
+                    + "Use a alteração de status para cancelá-lo.", Status.CONFLICT);
+        }
         repository.delete(pedido);
         repository.flush();
     }

@@ -6,9 +6,14 @@ import java.util.Optional;
 import br.unitins.model.Veiculo;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.LockModeType;
 
 @ApplicationScoped
 public class VeiculoRepository implements PanacheRepository<Veiculo> {
+
+    public Optional<Veiculo> buscarParaEscrita(Long id) {
+        return find("id", id).withLock(LockModeType.PESSIMISTIC_WRITE).firstResultOptional();
+    }
 
     public Optional<Veiculo> findByPlaca(String placa) {
         return find("upper(placa)", placa.toUpperCase()).firstResultOptional();

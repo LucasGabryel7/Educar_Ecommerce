@@ -110,7 +110,7 @@ public class VeiculoService {
 
     @Transactional
     public VeiculoResponseDTO atualizar(Long id, VeiculoDTO dto) {
-        Veiculo veiculo = repository.findByIdOptional(id)
+        Veiculo veiculo = repository.buscarParaEscrita(id)
                 .orElseThrow(() -> new NotFoundException("Veículo não encontrado."));
 
         String placaNormalizada = normalizarPlaca(dto.placa());
@@ -152,7 +152,7 @@ public class VeiculoService {
 
     @Transactional
     public void excluir(Long id) {
-        Veiculo veiculo = repository.findByIdOptional(id)
+        Veiculo veiculo = repository.buscarParaEscrita(id)
                 .orElseThrow(() -> new NotFoundException("Veículo não encontrado."));
 
         long totalAgendamentos = agendamentoRepository.countByVeiculo(id);

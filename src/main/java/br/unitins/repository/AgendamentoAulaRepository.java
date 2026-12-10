@@ -3,14 +3,25 @@ package br.unitins.repository;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import br.unitins.model.AgendamentoAula;
 import br.unitins.model.StatusAgendamento;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.LockModeType;
 
 @ApplicationScoped
 public class AgendamentoAulaRepository implements PanacheRepository<AgendamentoAula> {
+
+    public Optional<AgendamentoAula> buscarParaEscrita(Long id) {
+        var em = getEntityManager();
+        // Nas operações que ocupam um horário, os recursos devem ser lidos sob seus próprios bloqueios.
+        var grafo = em.createEntityGraph(AgendamentoAula.class);
+        return Optional.ofNullable(em.find(AgendamentoAula.class, id, LockModeType.PESSIMISTIC_WRITE,
+                Map.of("jakarta.persistence.fetchgraph", grafo)));
+    }
 
     public List<AgendamentoAula> findByAluno(Long idAluno) {
         return find("aluno.id", idAluno).list();

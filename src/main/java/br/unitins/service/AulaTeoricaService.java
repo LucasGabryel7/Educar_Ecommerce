@@ -23,6 +23,9 @@ public class AulaTeoricaService {
     @Inject
     ItemPacoteAulaRepository itemPacoteAulaRepository;
 
+    @Inject
+    ExclusaoOfertaService exclusaoOferta;
+
     public List<AulaTeoricaResponseDTO> listarTodos() {
         return repository.listAll()
                 .stream()
@@ -76,15 +79,17 @@ public class AulaTeoricaService {
 
     @Transactional
     public void excluir(Long id) {
+        exclusaoOferta.bloquear(id);
         AulaTeorica aula = repository.findByIdOptional(id)
                 .orElseThrow(() -> new NotFoundException("Aula teórica não encontrada."));
 
+        exclusaoOferta.validarSemPedidos(id);
         long totalPacotes = itemPacoteAulaRepository.count("oferta.id", id);
         if (totalPacotes > 0) {
             throw new RegraNegocioException("Não é possível excluir a aula teórica pois ela faz parte de "
                     + totalPacotes + " pacote(s) de aulas.");
         }
 
-        repository.delete(aula);
+        exclusaoOferta.excluir(aula);
     }
 }

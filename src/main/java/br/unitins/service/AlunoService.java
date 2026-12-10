@@ -9,6 +9,7 @@ import br.unitins.model.Usuario;
 import br.unitins.problem.RegraNegocioException;
 import br.unitins.repository.AgendamentoAulaRepository;
 import br.unitins.repository.AlunoRepository;
+import br.unitins.repository.PedidoRepository;
 import br.unitins.repository.UsuarioRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -28,6 +29,9 @@ public class AlunoService {
 
     @Inject
     AgendamentoAulaRepository agendamentoRepository;
+
+    @Inject
+    PedidoRepository pedidoRepository;
 
     public List<AlunoResponseDTO> listarTodos() {
         return repository.listAll()
@@ -125,7 +129,8 @@ public class AlunoService {
 
     @Transactional
     public void excluir(Long id) {
-        Aluno aluno = repository.findByIdOptional(id)
+        // Pedidos e agendamentos bloqueiam o aluno para leitura ao criar o vínculo.
+        Aluno aluno = repository.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE)
                 .orElseThrow(() -> new NotFoundException("Aluno não encontrado."));
 
         long totalAgendamentos = agendamentoRepository.countByAluno(id);
@@ -138,6 +143,10 @@ public class AlunoService {
         if (usuarioRepository.existeVinculoComAluno(id)) {
             throw new RegraNegocioException("Não é possível excluir um aluno vinculado a uma conta de usuário.");
         }
+        if (pedidoRepository.existeParaAluno(id)) {
+            throw new RegraNegocioException("Não é possível excluir um aluno com pedidos vinculados.", Status.CONFLICT);
+        }
+
         repository.delete(aluno);
         repository.flush();
     }

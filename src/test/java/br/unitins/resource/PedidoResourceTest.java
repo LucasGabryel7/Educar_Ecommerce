@@ -1,6 +1,7 @@
 package br.unitins.resource;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.CoreMatchers.notNullValue;
 
@@ -103,6 +104,58 @@ public class PedidoResourceTest {
                 .delete("/pedidos/" + id)
             .then()
                 .statusCode(204);
+    }
+
+    @Test
+    public void testCadastrarComItemNuloRetornaProblemDetails() {
+        given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {"idAluno":%d,"itens":[null]}
+                        """.formatted(idAluno))
+            .when()
+                .post("/pedidos")
+            .then()
+                .statusCode(400)
+                .contentType("application/problem+json")
+                .body("status", equalTo(400));
+    }
+
+    @Test
+    public void testExcluirAlunoComPedidoAdministrativoPreservaAlunoEPedido() {
+        Long idAlunoComPedido = alunoService.cadastrar(new AlunoDTO("Aluno com pedido administrativo",
+                "999.888.778-22", "9999-8888", "aluno.exclusao.pedido@example.test", true)).id();
+        PedidoDTO dto = new PedidoDTO(idAlunoComPedido, List.of(new ItemPedidoDTO(idOferta, 1)));
+
+        Integer idPedido = given()
+                .contentType(ContentType.JSON)
+                .body(dto)
+            .when()
+                .post("/pedidos")
+            .then()
+                .statusCode(201)
+            .extract()
+                .path("id");
+
+        given()
+            .when()
+                .delete("/alunos/" + idAlunoComPedido)
+            .then()
+                .statusCode(409)
+                .contentType("application/problem+json")
+                .body("status", equalTo(409))
+                .body("detail", containsString("pedido"));
+
+        given()
+            .when()
+                .get("/pedidos/" + idPedido)
+            .then()
+                .statusCode(200)
+                .body("idAluno", equalTo(idAlunoComPedido.intValue()))
+                .body("itens.size()", equalTo(1));
+
+        given().delete("/pedidos/" + idPedido).then().statusCode(204);
+        given().delete("/alunos/" + idAlunoComPedido).then().statusCode(204);
     }
 
     @Test

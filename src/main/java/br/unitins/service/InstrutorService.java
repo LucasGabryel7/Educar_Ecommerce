@@ -107,7 +107,7 @@ public class InstrutorService {
 
     @Transactional
     public InstrutorResponseDTO atualizar(Long id, InstrutorDTO dto) {
-        Instrutor instrutor = repository.findByIdOptional(id)
+        Instrutor instrutor = repository.buscarParaEscrita(id)
                 .orElseThrow(() -> new NotFoundException("Instrutor não encontrado."));
 
         String cpfNormalizado = normalizarDocumento(dto.cpf());
@@ -144,7 +144,7 @@ public class InstrutorService {
 
     @Transactional
     public void excluir(Long id) {
-        Instrutor instrutor = repository.findByIdOptional(id)
+        Instrutor instrutor = repository.buscarParaEscrita(id)
                 .orElseThrow(() -> new NotFoundException("Instrutor não encontrado."));
 
         long totalAgendamentos = agendamentoRepository.countByInstrutor(id);
