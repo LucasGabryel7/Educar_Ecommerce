@@ -3,6 +3,10 @@ package br.unitins.resource;
 import java.math.BigDecimal;
 import java.util.List;
 
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.logging.Logger;
 
 import br.unitins.dto.AulaPraticaDTO;
@@ -23,6 +27,8 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+@Tag(name = "Aulas práticas",
+        description = "Gestão administrativa das ofertas práticas por categoria de habilitação. Requer ADMIN.")
 @RolesAllowed("ADMIN")
 @Path("/aulas-praticas")
 @Produces(MediaType.APPLICATION_JSON)
@@ -41,6 +47,9 @@ public class AulaPraticaResource {
 
     @GET
     @Path("/{id}")
+    @APIResponse(responseCode = "404", description = "Aula prática não encontrada.")
+    @APIResponse(responseCode = "200", description = "Cadastro encontrado.",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = AulaPraticaResponseDTO.class)))
     public AulaPraticaResponseDTO buscarPorId(@PathParam("id") Long id) {
         LOG.debug("Consulta de aulas práticas por ID.");
         return service.buscarPorId(id);
@@ -70,6 +79,8 @@ public class AulaPraticaResource {
     }
 
     @POST
+    @APIResponse(responseCode = "201", description = "Aula prática cadastrada.",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = AulaPraticaResponseDTO.class)))
     public Response cadastrar(@Valid AulaPraticaDTO dto) {
         AulaPraticaResponseDTO resposta = service.cadastrar(dto);
         LOG.info("Aula prática cadastrada.");
@@ -86,6 +97,9 @@ public class AulaPraticaResource {
 
     @DELETE
     @Path("/{id}")
+    @APIResponse(responseCode = "204", description = "Aula prática excluída.")
+    @APIResponse(responseCode = "404", description = "Aula prática não encontrada.")
+    @APIResponse(responseCode = "409", description = "Uma referência à oferta impede sua exclusão.")
     public Response excluir(@PathParam("id") Long id) {
         service.excluir(id);
         LOG.info("Aula prática excluída.");

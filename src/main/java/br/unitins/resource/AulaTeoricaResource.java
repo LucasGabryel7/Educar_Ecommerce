@@ -3,6 +3,10 @@ package br.unitins.resource;
 import java.math.BigDecimal;
 import java.util.List;
 
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.logging.Logger;
 
 import br.unitins.dto.AulaTeoricaDTO;
@@ -23,6 +27,8 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+@Tag(name = "Aulas teóricas",
+        description = "Gestão administrativa das ofertas teóricas. Requer ADMIN.")
 @RolesAllowed("ADMIN")
 @Path("/aulas-teoricas")
 @Produces(MediaType.APPLICATION_JSON)
@@ -41,6 +47,9 @@ public class AulaTeoricaResource {
 
     @GET
     @Path("/{id}")
+    @APIResponse(responseCode = "404", description = "Aula teórica não encontrada.")
+    @APIResponse(responseCode = "200", description = "Cadastro encontrado.",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = AulaTeoricaResponseDTO.class)))
     public AulaTeoricaResponseDTO buscarPorId(@PathParam("id") Long id) {
         LOG.debug("Consulta de aulas teóricas por ID.");
         return service.buscarPorId(id);
@@ -63,6 +72,8 @@ public class AulaTeoricaResource {
     }
 
     @POST
+    @APIResponse(responseCode = "201", description = "Aula teórica cadastrada.",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = AulaTeoricaResponseDTO.class)))
     public Response cadastrar(@Valid AulaTeoricaDTO dto) {
         AulaTeoricaResponseDTO resposta = service.cadastrar(dto);
         LOG.info("Aula teórica cadastrada.");
@@ -79,6 +90,9 @@ public class AulaTeoricaResource {
 
     @DELETE
     @Path("/{id}")
+    @APIResponse(responseCode = "204", description = "Aula teórica excluída.")
+    @APIResponse(responseCode = "404", description = "Aula teórica não encontrada.")
+    @APIResponse(responseCode = "409", description = "Uma referência à oferta impede sua exclusão.")
     public Response excluir(@PathParam("id") Long id) {
         service.excluir(id);
         LOG.info("Aula teórica excluída.");

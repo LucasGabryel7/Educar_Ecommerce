@@ -2,6 +2,11 @@ package br.unitins.resource;
 
 import java.util.List;
 
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.logging.Logger;
 
 import br.unitins.dto.PedidoDTO;
@@ -24,6 +29,8 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+@Tag(name = "Pedidos administrativos",
+        description = "Cadastro, consultas e gestão de status de pedidos pelo perfil ADMIN.")
 @RolesAllowed("ADMIN")
 @Path("/pedidos")
 @Produces(MediaType.APPLICATION_JSON)
@@ -42,6 +49,9 @@ public class PedidoResource {
 
     @GET
     @Path("/{id}")
+    @APIResponse(responseCode = "404", description = "Pedido não encontrado.")
+    @APIResponse(responseCode = "200", description = "Cadastro encontrado.",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = PedidoResponseDTO.class)))
     public PedidoResponseDTO buscarPorId(@PathParam("id") Long id) {
         LOG.debug("Consulta de pedidos por ID.");
         return service.buscarPorId(id);
@@ -62,6 +72,8 @@ public class PedidoResource {
     }
 
     @POST
+    @APIResponse(responseCode = "201", description = "Pedido cadastrado.",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = PedidoResponseDTO.class)))
     public Response cadastrar(@Valid PedidoDTO dto) {
         PedidoResponseDTO resposta = service.cadastrar(dto);
         LOG.infof("Pedido administrativo cadastrado (id=%d).", resposta.id());
@@ -71,6 +83,12 @@ public class PedidoResource {
     @PATCH
     @Path("/{id}/status")
     @Consumes({MediaType.APPLICATION_JSON, MediaType.WILDCARD})
+    @Operation(summary = "Alterar o status de um pedido",
+            description = "Informe o status pela query ou no corpo JSON. Uma query preenchida tem precedência.")
+    @APIResponse(responseCode = "400", description = "Status ausente ou inválido.")
+    @APIResponse(responseCode = "404", description = "Pedido não encontrado.")
+    @APIResponse(responseCode = "200", description = "Status do pedido atualizado.",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = PedidoResponseDTO.class)))
     public PedidoResponseDTO atualizarStatus(
             @PathParam("id") Long id,
             @QueryParam("status") String statusQuery,
@@ -88,6 +106,9 @@ public class PedidoResource {
 
     @DELETE
     @Path("/{id}")
+    @APIResponse(responseCode = "204", description = "Pedido excluído.")
+    @APIResponse(responseCode = "404", description = "Pedido não encontrado.")
+    @APIResponse(responseCode = "409", description = "Compras de cliente fazem parte do histórico e podem ser canceladas pelo status.")
     public Response excluir(@PathParam("id") Long id) {
         service.excluir(id);
         LOG.infof("Pedido administrativo excluído (id=%d).", id);

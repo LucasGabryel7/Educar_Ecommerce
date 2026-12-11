@@ -2,6 +2,10 @@ package br.unitins.resource;
 
 import java.util.List;
 
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.logging.Logger;
 
 import br.unitins.dto.AlunoDTO;
@@ -22,6 +26,8 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+@Tag(name = "Alunos",
+        description = "Cadastro e consultas de alunos pelo perfil ADMIN.")
 @RolesAllowed("ADMIN")
 @Path("/alunos")
 @Consumes(MediaType.APPLICATION_JSON)
@@ -40,6 +46,9 @@ public class AlunoResource {
 
     @GET
     @Path("/{id}")
+    @APIResponse(responseCode = "404", description = "Aluno não encontrado.")
+    @APIResponse(responseCode = "200", description = "Cadastro encontrado.",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = AlunoResponseDTO.class)))
     public AlunoResponseDTO buscarPorId(@PathParam("id") Long id) {
         LOG.debug("Consulta de alunos por ID.");
         return service.buscarPorId(id);
@@ -74,6 +83,8 @@ public class AlunoResource {
     }
 
     @POST
+    @APIResponse(responseCode = "201", description = "Aluno cadastrado.",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = AlunoResponseDTO.class)))
     public Response cadastrar(@Valid AlunoDTO dto) {
         AlunoResponseDTO resposta = service.cadastrar(dto);
         LOG.info("Aluno cadastrado.");
@@ -92,6 +103,9 @@ public class AlunoResource {
 
     @DELETE
     @Path("/{id}")
+    @APIResponse(responseCode = "204", description = "Aluno excluído.")
+    @APIResponse(responseCode = "404", description = "Aluno não encontrado.")
+    @APIResponse(responseCode = "409", description = "Um pedido vinculado impede a exclusão do aluno.")
     public Response excluir(@PathParam("id") Long id) {
         service.excluir(id);
         LOG.info("Aluno excluído.");

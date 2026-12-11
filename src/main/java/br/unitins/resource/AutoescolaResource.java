@@ -2,6 +2,10 @@ package br.unitins.resource;
 
 import java.util.List;
 
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.logging.Logger;
 
 import br.unitins.dto.AutoescolaDTO;
@@ -22,6 +26,8 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+@Tag(name = "Autoescolas",
+        description = "Cadastro e consultas de autoescolas pelo perfil ADMIN.")
 @RolesAllowed("ADMIN")
 @Path("/autoescolas")
 @Consumes(MediaType.APPLICATION_JSON)
@@ -40,6 +46,9 @@ public class AutoescolaResource {
 
     @GET
     @Path("/{id}")
+    @APIResponse(responseCode = "404", description = "Autoescola não encontrada.")
+    @APIResponse(responseCode = "200", description = "Cadastro encontrado.",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = AutoescolaResponseDTO.class)))
     public AutoescolaResponseDTO buscarPorId(@PathParam("id") Long id) {
         LOG.debug("Consulta de autoescolas por ID.");
         return service.buscarPorId(id);
@@ -60,6 +69,8 @@ public class AutoescolaResource {
     }
 
     @POST
+    @APIResponse(responseCode = "201", description = "Autoescola cadastrada.",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = AutoescolaResponseDTO.class)))
     public Response cadastrar(@Valid AutoescolaDTO dto) {
         AutoescolaResponseDTO resposta = service.cadastrar(dto);
         LOG.info("Autoescola cadastrada.");
@@ -78,6 +89,8 @@ public class AutoescolaResource {
 
     @DELETE
     @Path("/{id}")
+    @APIResponse(responseCode = "204", description = "Autoescola excluída.")
+    @APIResponse(responseCode = "404", description = "Autoescola não encontrada.")
     public Response excluir(@PathParam("id") Long id) {
         service.excluir(id);
         LOG.info("Autoescola excluída.");

@@ -3,6 +3,11 @@ package br.unitins.resource;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.logging.Logger;
 
 import br.unitins.dto.AgendamentoAulaDTO;
@@ -25,6 +30,8 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+@Tag(name = "Agendamentos",
+        description = "Gestão administrativa de aulas agendadas e dos respectivos recursos. Requer ADMIN.")
 @RolesAllowed("ADMIN")
 @Path("/agendamentos-aulas")
 @Consumes(MediaType.APPLICATION_JSON)
@@ -43,6 +50,9 @@ public class AgendamentoAulaResource {
 
     @GET
     @Path("/{id}")
+    @APIResponse(responseCode = "404", description = "Agendamento não encontrado.")
+    @APIResponse(responseCode = "200", description = "Cadastro encontrado.",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = AgendamentoAulaResponseDTO.class)))
     public AgendamentoAulaResponseDTO buscarPorId(@PathParam("id") Long id) {
         LOG.debug("Consulta de agendamentos por ID.");
         return service.buscarPorId(id);
@@ -84,6 +94,8 @@ public class AgendamentoAulaResource {
     }
 
     @POST
+    @APIResponse(responseCode = "201", description = "Agendamento cadastrado.",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = AgendamentoAulaResponseDTO.class)))
     public Response cadastrar(@Valid AgendamentoAulaDTO dto) {
         AgendamentoAulaResponseDTO resposta = service.cadastrar(dto);
         LOG.info("Agendamento criado.");
@@ -102,6 +114,12 @@ public class AgendamentoAulaResource {
 
     @PATCH
     @Path("/{id}/status")
+    @Operation(summary = "Alterar o status de um agendamento",
+            description = "Informe o novo status no parâmetro status da query.")
+    @APIResponse(responseCode = "400", description = "Status inválido ou atualização impedida pelas regras de agendamento.")
+    @APIResponse(responseCode = "404", description = "Agendamento não encontrado.")
+    @APIResponse(responseCode = "200", description = "Status do agendamento atualizado.",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = AgendamentoAulaResponseDTO.class)))
     public AgendamentoAulaResponseDTO atualizarStatus(
             @PathParam("id") Long id,
             @QueryParam("status") StatusAgendamento status) {
@@ -112,6 +130,8 @@ public class AgendamentoAulaResource {
 
     @DELETE
     @Path("/{id}")
+    @APIResponse(responseCode = "204", description = "Agendamento excluído.")
+    @APIResponse(responseCode = "404", description = "Agendamento não encontrado.")
     public Response excluir(@PathParam("id") Long id) {
         service.excluir(id);
         LOG.info("Agendamento excluído.");

@@ -2,6 +2,10 @@ package br.unitins.resource;
 
 import java.util.List;
 
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.logging.Logger;
 
 import br.unitins.dto.VeiculoDTO;
@@ -22,6 +26,8 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+@Tag(name = "Veículos",
+        description = "Cadastro e consultas de veículos de autoescola pelo perfil ADMIN.")
 @RolesAllowed("ADMIN")
 @Path("/veiculos")
 @Consumes(MediaType.APPLICATION_JSON)
@@ -40,6 +46,9 @@ public class VeiculoResource {
 
     @GET
     @Path("/{id}")
+    @APIResponse(responseCode = "404", description = "Veículo não encontrado.")
+    @APIResponse(responseCode = "200", description = "Cadastro encontrado.",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = VeiculoResponseDTO.class)))
     public VeiculoResponseDTO buscarPorId(@PathParam("id") Long id) {
         LOG.debug("Consulta de veículos por ID.");
         return service.buscarPorId(id);
@@ -74,6 +83,8 @@ public class VeiculoResource {
     }
 
     @POST
+    @APIResponse(responseCode = "201", description = "Veículo cadastrado.",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = VeiculoResponseDTO.class)))
     public Response cadastrar(@Valid VeiculoDTO dto) {
         VeiculoResponseDTO resposta = service.cadastrar(dto);
         LOG.info("Veículo cadastrado.");
@@ -92,6 +103,8 @@ public class VeiculoResource {
 
     @DELETE
     @Path("/{id}")
+    @APIResponse(responseCode = "204", description = "Veículo excluído.")
+    @APIResponse(responseCode = "404", description = "Veículo não encontrado.")
     public Response excluir(@PathParam("id") Long id) {
         service.excluir(id);
         LOG.info("Veículo excluído.");

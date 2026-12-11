@@ -20,6 +20,7 @@ Use o projeto do professor exclusivamente como referência técnica. Melhorias t
 10. Permitir alteração de senha com JWT.
 11. Permitir recuperação de senha (“esqueci minha senha”).
 12. Disponibilizar cadastro de usuário do e-commerce nas modalidades simples e completa.
+13. Implementar logs na camada Resource, com níveis adequados e sem registrar dados sensíveis.
 
 Keycloak é opcional. A implementação de autenticação e autorização com Keycloak vale 0,5 ponto extra. Trate escolhas de arquitetura ainda pendentes como propostas sujeitas a aprovação.
 
@@ -28,7 +29,7 @@ Keycloak é opcional. A implementação de autenticação e autorização com Ke
 - Java 25 como alvo de compilação no `pom.xml`. Java e `javac` 25.0.2 foram verificados no ambiente da Etapa 02.
 - Quarkus 3.39.5, conforme o BOM e o plugin Maven. O projeto usa Quarkus REST, Jackson, CDI/ArC, Hibernate ORM com Panache, JDBC PostgreSQL, Hibernate Validator para Jakarta Validation e SmallRye OpenAPI.
 - Maven Wrapper 3.3.4, com distribuição Maven 3.9.16 configurada. Maven Compiler Plugin 3.15.0 e Surefire e Failsafe 3.5.6.
-- PostgreSQL como SGBD configurado. A versão do servidor não foi verificada. Os testes usam JUnit via Quarkus e REST Assured, com versões gerenciadas pelo BOM.
+- PostgreSQL como SGBD configurado. A suíte da auditoria usou PostgreSQL 18.6 descartável. Os testes usam JUnit via Quarkus e REST Assured, com versões gerenciadas pelo BOM.
 
 ## Arquitetura e convenções
 
@@ -70,6 +71,9 @@ SmallRye JWT valida tokens RS256 e BCrypt (custo 12) protege senhas. A entidade 
 - Escritas sobre agendamento existente bloqueiam primeiro a linha de `AgendamentoAula`, antes de ler o status e os vínculos vigentes. Na criação, atualização completa e reativação de cancelados, obtenha bloqueios pessimistas de escrita nesta ordem: `Aluno`, `Instrutor`, `Veiculo`. Em trocas de recursos, bloqueie os IDs anterior e novo em ordem crescente dentro de cada tipo, uma vez por linha.
 - Valide situação, categorias e conflitos após obter os bloqueios correspondentes e persista na mesma transação, mantendo os bloqueios até seu término. O protocolo usa o isolamento `READ COMMITTED` do PostgreSQL e serializa operações que compartilham um recurso, inclusive quando seus horários são distintos. Alterações e exclusões administrativas de aluno, instrutor e veículo usam os mesmos bloqueios de linha. As consultas de conflito e de vínculos não bloqueiam as demais linhas de agendamento. A ordem `Usuario` → `Aluno` continua valendo nas operações de conta.
 - A suíte completa registrou 259 testes aprovados em 08/12/2026 após a correção de concorrência, com perfil `test` e PostgreSQL descartável. Os testes concorrentes exercitam transações reais e verificam a espera em `pg_locks` e o estado persistido após a conclusão.
+- Em 10/12/2026, a suíte registrou 263 testes aprovados após os logs nos 15 Resources e 274 após a auditoria corretiva, com zero falhas, erros ou testes ignorados.
+- A limitação de login usa o IP da conexão direta. Por padrão, cinco recusas em cinco minutos iniciam um bloqueio de cinco minutos. Durante o bloqueio, o login retorna `429` com `Retry-After`. A cota é local a cada instância e os cabeçalhos de encaminhamento ficam desabilitados.
+- A camada de erros fornece Problem Details com uma URN de ocorrência. Os logs de diagnóstico preservam tipo, origem e códigos técnicos disponíveis, com filtragem de mensagens de infraestrutura e sem dados pessoais ou credenciais.
 
 - Preserve as funcionalidades e os testes existentes. Crie testes para toda nova funcionalidade. As execuções confirmadas registraram 137 testes aprovados em 02/12/2026, 190 em 03/12/2026 às 23:08, 202 às 23:30 e 213 às 23:56. O usuário também confirmou 225 testes aprovados após a lista de desejos. Em 08/12/2026, a suíte completa registrou 235 testes aprovados após a implementação de compra e histórico, com o perfil `test` e um cluster PostgreSQL descartável. Todas tiveram 0 falhas, 0 erros e 0 testes ignorados.
 - O banco local padrão é `autoescola`, com geração de esquema `update`. O perfil `%test` usa `autoescola_test` com `drop-and-create`. Antes de executar a suíte, confirme o perfil e o destino efetivo da conexão, incluindo sobrescritas de configuração, e use um banco de testes isolado e descartável. A proteção de `TestCleanup` cobre a limpeza de agendamentos e atua depois da inicialização do Hibernate.

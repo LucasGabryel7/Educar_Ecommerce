@@ -14,7 +14,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out .jwt/private.p
 openssl pkey -in .jwt/private.pem -pubout -out .jwt/public.pem
 ```
 
-- Defina `EDUCAR_DB_USER` e `EDUCAR_DB_PASSWORD` na sessão com as credenciais do banco de desenvolvimento. Execute `.\mvnw.cmd quarkus:dev` na raiz.
+- Defina `EDUCAR_DB_USER` e `EDUCAR_DB_PASSWORD` em um `.env` local ou na sessão com as credenciais do banco de desenvolvimento. Use o [exemplo de configuração](.env.example) e execute `.\mvnw.cmd quarkus:dev` na raiz.
 - Desenvolvimento usa `.jwt/public.pem` e `.jwt/private.pem` por padrão. Em produção defina `EDUCAR_JWT_PUBLIC_KEY` e `EDUCAR_JWT_PRIVATE_KEY` com caminhos externos precedidos de `file:`, como `file:C:/EducarSegredos/public.pem`. Use um par por ambiente. Nunca distribua a chave privada dentro da aplicação.
 - `EDUCAR_JWT_ISSUER`, `EDUCAR_JWT_AUDIENCE` e `EDUCAR_JWT_TTL` configuram emissor, audiência e validade em segundos. O padrão é 1800 segundos.
 - Para testes, defina `EDUCAR_TEST_DB_USER` e `EDUCAR_TEST_DB_PASSWORD` para um banco `autoescola_test` descartável, distinto de `autoescola`. Confirme o destino efetivo e verifique a ausência de sobrescritas de datasource ou JWT antes de executar `.\mvnw.cmd test`. O esquema é recriado. O Quarkus gera um par RSA efêmero próprio do ambiente de teste.
@@ -25,13 +25,14 @@ Versões anteriores do repositório contêm valores fixos de conexão. Se esses 
 
 Para criar o primeiro administrador, forneça `EDUCAR_BOOTSTRAP_ADMIN_ENABLED=true`, `EDUCAR_BOOTSTRAP_ADMIN_EMAIL` e `EDUCAR_BOOTSTRAP_ADMIN_PASSWORD` à sessão da aplicação. Para uma conta de demonstração de perfil `CLIENTE` sem aluno vinculado, faça o mesmo com `EDUCAR_BOOTSTRAP_DEMO_ENABLED`, `EDUCAR_BOOTSTRAP_DEMO_EMAIL` e `EDUCAR_BOOTSTRAP_DEMO_PASSWORD` no modo de desenvolvimento.
 
-Desligue as opções após a criação. A existência de qualquer `ADMIN`, inclusive inativo, impede outro pelo bootstrap. O PostgreSQL serializa inicializações concorrentes com um bloqueio transacional da tabela de usuários. Contas existentes são preservadas. A inicialização fica desativada por padrão e não executa em testes. Nenhum endpoint público cria contas ou atribui perfis.
+Desligue as opções após a criação. A existência de qualquer `ADMIN`, inclusive inativo, impede outro pelo bootstrap. O PostgreSQL serializa inicializações concorrentes com um bloqueio transacional da tabela de usuários. Contas existentes são preservadas. O bootstrap fica desativado por padrão e é ignorado em testes. Os endpoints públicos de cadastro atribuem exclusivamente o perfil `CLIENTE`.
 
 ## API e permissões
 
 | Operação | Sem token | CLIENTE | ADMIN |
 |---|---|---|---|
 | `POST /auth/login` | Público | Público | Público |
+| `POST /usuarios/cadastro-simples` e `POST /usuarios/cadastro-completo` | Público | Público | Público |
 | `GET /catalogo` e `GET /catalogo/{id}` | Público | Público | Público |
 | `GET /auth/me` | 401 | Permitido | Permitido |
 | `POST /usuarios/me/pedidos` | 401 | Permitido com aluno ativo | 403 |
