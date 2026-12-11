@@ -37,6 +37,6 @@ public record InstrutorDTO(
     Long idAutoescola,
 
     @NotEmpty(message = "O instrutor deve possuir pelo menos uma categoria de habilitação.")
-    List<Long> idsCategorias
+    List<@NotNull(message = "O ID da categoria de habilitação não pode ser nulo.") Long> idsCategorias
 
 ) {}

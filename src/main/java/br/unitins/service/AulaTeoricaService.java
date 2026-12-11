@@ -3,6 +3,7 @@ package br.unitins.service;
 import java.math.BigDecimal;
 import java.util.List;
 
+import br.unitins.problem.DetalheHttpPublico.RecursoNaoEncontrado;
 import br.unitins.dto.AulaTeoricaDTO;
 import br.unitins.dto.AulaTeoricaResponseDTO;
 import br.unitins.model.AulaTeorica;
@@ -12,7 +13,6 @@ import br.unitins.repository.ItemPacoteAulaRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.NotFoundException;
 
 @ApplicationScoped
 public class AulaTeoricaService {
@@ -23,6 +23,9 @@ public class AulaTeoricaService {
     @Inject
     ItemPacoteAulaRepository itemPacoteAulaRepository;
 
+    @Inject
+    ExclusaoOfertaService exclusaoOferta;
+
     public List<AulaTeoricaResponseDTO> listarTodos() {
         return repository.listAll()
                 .stream()
@@ -32,7 +35,7 @@ public class AulaTeoricaService {
 
     public AulaTeoricaResponseDTO buscarPorId(Long id) {
         AulaTeorica aula = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Aula teórica não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Aula teórica não encontrada."));
         return AulaTeoricaResponseDTO.fromEntity(aula);
     }
 
@@ -64,7 +67,7 @@ public class AulaTeoricaService {
     @Transactional
     public AulaTeoricaResponseDTO atualizar(Long id, AulaTeoricaDTO dto) {
         AulaTeorica aula = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Aula teórica não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Aula teórica não encontrada."));
 
         aula.setNome(dto.nome().trim());
         aula.setDescricao(dto.descricao() != null ? dto.descricao().trim() : null);
@@ -76,15 +79,17 @@ public class AulaTeoricaService {
 
     @Transactional
     public void excluir(Long id) {
+        exclusaoOferta.bloquear(id);
         AulaTeorica aula = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Aula teórica não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Aula teórica não encontrada."));
 
+        exclusaoOferta.validarSemPedidos(id);
         long totalPacotes = itemPacoteAulaRepository.count("oferta.id", id);
         if (totalPacotes > 0) {
             throw new RegraNegocioException("Não é possível excluir a aula teórica pois ela faz parte de "
                     + totalPacotes + " pacote(s) de aulas.");
         }
 
-        repository.delete(aula);
+        exclusaoOferta.excluir(aula);
     }
 }

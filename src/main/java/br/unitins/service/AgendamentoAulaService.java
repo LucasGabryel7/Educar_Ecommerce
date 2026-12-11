@@ -2,7 +2,10 @@ package br.unitins.service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
 
+import br.unitins.problem.DetalheHttpPublico.RecursoNaoEncontrado;
 import br.unitins.dto.AgendamentoAulaDTO;
 import br.unitins.dto.AgendamentoAulaResponseDTO;
 import br.unitins.model.AgendamentoAula;
@@ -20,8 +23,8 @@ import br.unitins.repository.InstrutorRepository;
 import br.unitins.repository.VeiculoRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.NotFoundException;
 
 @ApplicationScoped
 public class AgendamentoAulaService {
@@ -50,7 +53,7 @@ public class AgendamentoAulaService {
 
     public AgendamentoAulaResponseDTO buscarPorId(Long id) {
         AgendamentoAula agendamento = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Agendamento de aula não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Agendamento de aula não encontrado."));
         return AgendamentoAulaResponseDTO.fromEntity(agendamento);
     }
 
@@ -93,9 +96,9 @@ public class AgendamentoAulaService {
     public AgendamentoAulaResponseDTO cadastrar(AgendamentoAulaDTO dto) {
         validarHorarios(dto);
 
-        Aluno aluno = validarECarregarAluno(dto.idAluno());
-        Instrutor instrutor = validarECarregarInstrutor(dto.idInstrutor());
-        Veiculo veiculo = validarECarregarVeiculo(dto.idVeiculo());
+        Aluno aluno = validarECarregarAluno(null, dto.idAluno());
+        Instrutor instrutor = validarECarregarInstrutor(null, dto.idInstrutor());
+        Veiculo veiculo = validarECarregarVeiculo(null, dto.idVeiculo());
         AulaPratica aulaPratica = validarECarregarAulaPratica(dto.idAulaPratica());
 
         validarCompatibilidadeCategorias(aulaPratica, instrutor, veiculo);
@@ -117,14 +120,17 @@ public class AgendamentoAulaService {
 
     @Transactional
     public AgendamentoAulaResponseDTO atualizar(Long id, AgendamentoAulaDTO dto) {
-        AgendamentoAula agendamento = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Agendamento de aula não encontrado."));
+        AgendamentoAula agendamento = repository.buscarParaEscrita(id)
+                .orElseThrow(() -> new RecursoNaoEncontrado("Agendamento de aula não encontrado."));
+        return atualizar(agendamento, dto);
+    }
 
+    private AgendamentoAulaResponseDTO atualizar(AgendamentoAula agendamento, AgendamentoAulaDTO dto) {
         validarHorarios(dto);
 
-        Aluno aluno = validarECarregarAluno(dto.idAluno());
-        Instrutor instrutor = validarECarregarInstrutor(dto.idInstrutor());
-        Veiculo veiculo = validarECarregarVeiculo(dto.idVeiculo());
+        Aluno aluno = validarECarregarAluno(agendamento.getAluno().getId(), dto.idAluno());
+        Instrutor instrutor = validarECarregarInstrutor(agendamento.getInstrutor().getId(), dto.idInstrutor());
+        Veiculo veiculo = validarECarregarVeiculo(agendamento.getVeiculo().getId(), dto.idVeiculo());
         AulaPratica aulaPratica = validarECarregarAulaPratica(dto.idAulaPratica());
 
         validarCompatibilidadeCategorias(aulaPratica, instrutor, veiculo);
@@ -132,7 +138,7 @@ public class AgendamentoAulaService {
         // Se o status novo for CANCELADO, não é necessário validar conflito de horário
         StatusAgendamento novoStatus = dto.status() != null ? dto.status() : agendamento.getStatus();
         if (novoStatus != StatusAgendamento.CANCELADO) {
-            validarConflitosHorario(dto, id);
+            validarConflitosHorario(dto, agendamento.getId());
         }
 
         agendamento.setDataAula(dto.dataAula());
@@ -149,11 +155,18 @@ public class AgendamentoAulaService {
 
     @Transactional
     public AgendamentoAulaResponseDTO atualizarStatus(Long id, StatusAgendamento novoStatus) {
-        AgendamentoAula agendamento = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Agendamento de aula não encontrado."));
+        AgendamentoAula agendamento = repository.buscarParaEscrita(id)
+                .orElseThrow(() -> new RecursoNaoEncontrado("Agendamento de aula não encontrado."));
 
         if (novoStatus == null) {
             throw new RegraNegocioException("O novo status não pode ser nulo.");
+        }
+
+        if (agendamento.getStatus() == StatusAgendamento.CANCELADO && novoStatus != StatusAgendamento.CANCELADO) {
+            return atualizar(agendamento, new AgendamentoAulaDTO(
+                    agendamento.getDataAula(), agendamento.getHorarioInicio(), agendamento.getHorarioTermino(),
+                    novoStatus, agendamento.getAluno().getId(), agendamento.getInstrutor().getId(),
+                    agendamento.getVeiculo().getId(), agendamento.getAulaPratica().getId()));
         }
 
         agendamento.setStatus(novoStatus);
@@ -162,8 +175,8 @@ public class AgendamentoAulaService {
 
     @Transactional
     public void excluir(Long id) {
-        AgendamentoAula agendamento = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Agendamento de aula não encontrado."));
+        AgendamentoAula agendamento = repository.buscarParaEscrita(id)
+                .orElseThrow(() -> new RecursoNaoEncontrado("Agendamento de aula não encontrado."));
 
         // Se o agendamento já foi concluído ou confirmado, cancelamento deve ser a opção preferencial
         if (agendamento.getStatus() == StatusAgendamento.CONCLUIDO) {
@@ -181,36 +194,47 @@ public class AgendamentoAulaService {
         }
     }
 
-    private Aluno validarECarregarAluno(Long id) {
-        Aluno aluno = alunoRepository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Aluno com ID " + id + " não encontrado."));
+    private Aluno validarECarregarAluno(Long anterior, Long id) {
+        Aluno aluno = bloquearRecursos(anterior, id,
+                chave -> alunoRepository.findByIdOptional(chave, LockModeType.PESSIMISTIC_WRITE), "Aluno");
         if (Boolean.FALSE.equals(aluno.getAtivo())) {
             throw new RegraNegocioException("O aluno informado está inativo no sistema.");
         }
         return aluno;
     }
 
-    private Instrutor validarECarregarInstrutor(Long id) {
-        Instrutor instrutor = instrutorRepository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Instrutor com ID " + id + " não encontrado."));
+    private Instrutor validarECarregarInstrutor(Long anterior, Long id) {
+        Instrutor instrutor = bloquearRecursos(anterior, id, instrutorRepository::buscarParaEscrita, "Instrutor");
         if (Boolean.FALSE.equals(instrutor.getAtivo())) {
             throw new RegraNegocioException("O instrutor informado está inativo no sistema.");
         }
         return instrutor;
     }
 
-    private Veiculo validarECarregarVeiculo(Long id) {
-        Veiculo veiculo = veiculoRepository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Veículo com ID " + id + " não encontrado."));
+    private Veiculo validarECarregarVeiculo(Long anterior, Long id) {
+        Veiculo veiculo = bloquearRecursos(anterior, id, veiculoRepository::buscarParaEscrita, "Veículo");
         if (Boolean.FALSE.equals(veiculo.getAtivo())) {
             throw new RegraNegocioException("O veículo informado está inativo no sistema.");
         }
         return veiculo;
     }
 
+    // A ordem global é aluno, instrutor e veículo. Dentro de cada tipo, bloqueie por ID crescente.
+    private <T> T bloquearRecursos(Long anterior, Long atual, Function<Long, Optional<T>> bloquear, String tipo) {
+        if (anterior != null && anterior < atual) {
+            bloquear.apply(anterior);
+        }
+        T recurso = bloquear.apply(atual)
+                .orElseThrow(() -> new RecursoNaoEncontrado(tipo + " com ID " + atual + " não encontrado."));
+        if (anterior != null && anterior > atual) {
+            bloquear.apply(anterior);
+        }
+        return recurso;
+    }
+
     private AulaPratica validarECarregarAulaPratica(Long id) {
         return aulaPraticaRepository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Aula prática com ID " + id + " não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Aula prática com ID " + id + " não encontrada."));
     }
 
     private void validarCompatibilidadeCategorias(AulaPratica aula, Instrutor instrutor, Veiculo veiculo) {

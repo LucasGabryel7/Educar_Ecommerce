@@ -14,7 +14,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out .jwt/private.p
 openssl pkey -in .jwt/private.pem -pubout -out .jwt/public.pem
 ```
 
-- Defina `EDUCAR_DB_USER` e `EDUCAR_DB_PASSWORD` na sessão com as credenciais do banco de desenvolvimento. Execute `.\mvnw.cmd quarkus:dev` na raiz.
+- Defina `EDUCAR_DB_USER` e `EDUCAR_DB_PASSWORD` em um `.env` local ou na sessão com as credenciais do banco de desenvolvimento. Use o [exemplo de configuração](.env.example) e execute `.\mvnw.cmd quarkus:dev` na raiz.
 - Desenvolvimento usa `.jwt/public.pem` e `.jwt/private.pem` por padrão. Em produção defina `EDUCAR_JWT_PUBLIC_KEY` e `EDUCAR_JWT_PRIVATE_KEY` com caminhos externos precedidos de `file:`, como `file:C:/EducarSegredos/public.pem`. Use um par por ambiente. Nunca distribua a chave privada dentro da aplicação.
 - `EDUCAR_JWT_ISSUER`, `EDUCAR_JWT_AUDIENCE` e `EDUCAR_JWT_TTL` configuram emissor, audiência e validade em segundos. O padrão é 1800 segundos.
 - Para testes, defina `EDUCAR_TEST_DB_USER` e `EDUCAR_TEST_DB_PASSWORD` para um banco `autoescola_test` descartável, distinto de `autoescola`. Confirme o destino efetivo e verifique a ausência de sobrescritas de datasource ou JWT antes de executar `.\mvnw.cmd test`. O esquema é recriado. O Quarkus gera um par RSA efêmero próprio do ambiente de teste.
@@ -25,15 +25,18 @@ Versões anteriores do repositório contêm valores fixos de conexão. Se esses 
 
 Para criar o primeiro administrador, forneça `EDUCAR_BOOTSTRAP_ADMIN_ENABLED=true`, `EDUCAR_BOOTSTRAP_ADMIN_EMAIL` e `EDUCAR_BOOTSTRAP_ADMIN_PASSWORD` à sessão da aplicação. Para uma conta de demonstração de perfil `CLIENTE` sem aluno vinculado, faça o mesmo com `EDUCAR_BOOTSTRAP_DEMO_ENABLED`, `EDUCAR_BOOTSTRAP_DEMO_EMAIL` e `EDUCAR_BOOTSTRAP_DEMO_PASSWORD` no modo de desenvolvimento.
 
-Desligue as opções após a criação. A existência de qualquer `ADMIN`, inclusive inativo, impede outro pelo bootstrap. O PostgreSQL serializa inicializações concorrentes com um bloqueio transacional da tabela de usuários. Contas existentes são preservadas. A inicialização fica desativada por padrão e não executa em testes. Nenhum endpoint público cria contas ou atribui perfis.
+Desligue as opções após a criação. A existência de qualquer `ADMIN`, inclusive inativo, impede outro pelo bootstrap. O PostgreSQL serializa inicializações concorrentes com um bloqueio transacional da tabela de usuários. Contas existentes são preservadas. O bootstrap fica desativado por padrão e é ignorado em testes. Os endpoints públicos de cadastro atribuem exclusivamente o perfil `CLIENTE`.
 
 ## API e permissões
 
 | Operação | Sem token | CLIENTE | ADMIN |
 |---|---|---|---|
 | `POST /auth/login` | Público | Público | Público |
+| `POST /usuarios/cadastro-simples` e `POST /usuarios/cadastro-completo` | Público | Público | Público |
 | `GET /catalogo` e `GET /catalogo/{id}` | Público | Público | Público |
 | `GET /auth/me` | 401 | Permitido | Permitido |
+| `POST /usuarios/me/pedidos` | 401 | Permitido com aluno ativo | 403 |
+| `GET /usuarios/me/pedidos` e `GET /usuarios/me/pedidos/{id}` | 401 | Permitido para o titular | 403 |
 | CRUDs administrativos, incluindo alunos e pedidos | 401 | 403 | Permitido |
 
 Envie `POST /auth/login` com `Content-Type: application/json`. Exemplo fictício:
@@ -59,6 +62,27 @@ O token RS256 contém `iss`, `sub` (ID da conta), `groups`, `iat`, `exp`, `aud` 
 
 A rota `PATCH /usuarios/me/senha` aceita `senhaAtual`, `novaSenha` e `confirmacaoNovaSenha` de um `CLIENTE` autenticado e retorna `204 No Content`. A troca de senha atualiza o hash e incrementa a versão na mesma transação. Faça novo login após a troca ou ao usar um token emitido antes da introdução de `auth_version`. Alterações de nome ou e-mail preservam a versão. Em bancos que usam atualização de esquema pelo Hibernate, a coluna `usuario.versao_autenticacao` é criada com valor inicial zero para contas novas e preexistentes.
 
+## Compra e histórico
+
+Envie o cabeçalho `Authorization: Bearer <JWT>` nos três endpoints. Para registrar uma compra, use `POST /usuarios/me/pedidos` com `Content-Type: application/json` e informe IDs de ofertas do catálogo.
+
+```json
+{
+  "itens": [
+    {"idOferta": 1, "quantidade": 2},
+    {"idOferta": 5, "quantidade": 1}
+  ]
+}
+```
+
+O POST retorna `201 Created`, com o pedido e o cabeçalho `Location` apontando para seu detalhe. A API associa o pedido ao aluno da conta identificada pelo JWT. Um cadastro incompleto ou aluno inativo recebe `409 Conflict`. São aceitas de 1 a 50 ofertas distintas, com quantidades inteiras de 1 a 1.000 por oferta. Envie cada oferta uma vez. Campos adicionais, duplicatas de oferta e valores que ultrapassem R$ 99.999.999,99 geram `400`. Se uma oferta não existir, o POST retorna `404` e a compra inteira é descartada.
+
+A aula prática, a aula teórica e o pacote usam o preço vigente no catálogo. Para o pacote, vale seu próprio preço cadastrado. O servidor calcula e persiste os valores e inicia o pedido em `AGUARDANDO_PAGAMENTO`. Cada item mantém o ID da oferta, o nome e o preço unitário registrados na compra, além da quantidade e do subtotal. A descrição e a composição atual da oferta podem ser consultadas no catálogo.
+
+`GET /usuarios/me/pedidos` retorna `200 OK` com os pedidos do aluno em ordem de data e ID decrescentes, inclusive os cancelados. Um cadastro simples ou um aluno sem pedidos recebe `[]`. O aluno inativo pode consultar suas compras. Use `GET /usuarios/me/pedidos/{id}` para o detalhe. Um pedido inexistente ou vinculado a outro aluno recebe a mesma resposta `404`.
+
+O módulo administrativo continua podendo cadastrar pedidos e alterar status. O `DELETE /pedidos/{id}` retorna `409` para compras criadas pelo cliente. Para cancelá-las, altere o status para `CANCELADO`. A exclusão administrativa de uma oferta vinculada a um pedido retorna `409` com Problem Details e preserva os favoritos. Quando a oferta pode ser excluída, suas associações de favoritos são removidas.
+
 ## Recuperação de senha
 
 - Envie `POST /usuarios/recuperar-senha` com `{"email":"cliente@example.test"}`. Um e-mail com formato válido recebe `202 Accepted` e a mesma mensagem, inclusive quando a conta não é elegível ou está no intervalo mínimo de 60 segundos.
@@ -82,6 +106,12 @@ O processamento da solicitação ocorre em uma fila limitada em memória. O envi
 
 Tokens emitidos com o grupo legado `Usuario` exigem novo login. Se houver registros legados ou uma restrição de perfil que ainda aceite o valor antigo, planeje uma migração autorizada antes de iniciar a aplicação atualizada. Com a aplicação parada, faça backup e confira os valores existentes e a definição do esquema. Em uma transação, ajuste a restrição de perfil conforme necessário, converta apenas as linhas de `Usuario` para `CLIENTE`, valide a contagem e reaplique uma restrição que aceite `ADMIN` e `CLIENTE`. Reverta caso qualquer verificação falhe. A mesma alteração de restrição pode ser necessária em uma tabela vazia criada no esquema anterior.
 
-A limitação de tentativas de login fica pendente para a auditoria final de segurança do backend.
+## Limitação de tentativas de login
+
+O servidor conta recusas de credenciais por endereço IP da conexão, independentemente do e-mail informado ou da existência da conta. Por padrão, a quinta recusa dentro de cinco minutos ainda retorna o `401` genérico e inicia uma pausa de cinco minutos para aquela origem. Durante a pausa, o login responde `429` com Problem Details e `Retry-After` em segundos. A limitação afeta apenas novos logins. JWTs já emitidos continuam seguindo suas regras de validade.
+
+As propriedades `educar.login.max-falhas`, `educar.login.janela`, `educar.login.bloqueio` e `educar.login.max-origens` configuram a política. Use durações ISO-8601 nas propriedades de tempo. Tentativas em andamento ocupam vagas enquanto o BCrypt é executado. Se elas ocuparem todas as vagas disponíveis, o servidor pode responder `429` temporariamente. Em caso de capacidade cheia, novas origens recebem `429`. Novas tentativas acionam a limpeza de entradas expiradas, no máximo uma vez por minuto.
+
+O Quarkus está configurado para usar o endereço da conexão direta. Atrás de um proxy reverso ou NAT, clientes que compartilham um endereço também compartilham a cota. O limite está em memória por instância e reinicia com o processo. Origens distribuídas ou instâncias distintas têm cotas independentes. Os logs de autenticação omitem credenciais, e-mails, tokens e IPs.
 
 [JWT e RBAC no Quarkus](https://quarkus.io/guides/security-jwt/) · [Assinatura de JWT no Quarkus](https://quarkus.io/guides/security-jwt-build/)

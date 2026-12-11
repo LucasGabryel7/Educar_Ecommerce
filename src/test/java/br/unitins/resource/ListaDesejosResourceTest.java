@@ -231,8 +231,8 @@ class ListaDesejosResourceTest {
         limpezas.addFirst(() -> pedidos.excluir(pedido));
         adicionar(token, oferta).then().statusCode(201);
 
-        given().auth().oauth2(admin).delete("/aulas-teoricas/{id}", oferta).then().statusCode(500)
-                .contentType("application/problem+json");
+        given().auth().oauth2(admin).delete("/aulas-teoricas/{id}", oferta).then().statusCode(409)
+                .contentType("application/problem+json").body("detail", containsString("pedidos"));
         given().get("/catalogo/{id}", oferta).then().statusCode(200);
         given().auth().oauth2(admin).get("/pedidos/{id}", pedido).then().statusCode(200)
                 .body("itens.idOferta", contains(oferta.intValue()));

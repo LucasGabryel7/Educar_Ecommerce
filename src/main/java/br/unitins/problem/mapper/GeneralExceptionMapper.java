@@ -1,7 +1,10 @@
 package br.unitins.problem.mapper;
 
+import java.net.URI;
+
 import org.jboss.logging.Logger;
 
+import br.unitins.problem.DiagnosticoExcecao;
 import jakarta.annotation.Priority;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.core.Response;
@@ -24,10 +27,11 @@ public class GeneralExceptionMapper extends BaseExceptionMapper
 
     @Override
     public Response toResponse(Throwable exception) {
-        LOG.error("Erro interno não tratado no servidor", exception);
+        URI ocorrencia = getRequestInstance();
+        LOG.errorf("Erro interno não tratado. ocorrência=%s, %s", ocorrencia, DiagnosticoExcecao.descrever(exception));
 
         String detail = "Ocorreu um erro interno inesperado no servidor. Por favor, tente novamente mais tarde.";
 
-        return buildResponse(Response.Status.INTERNAL_SERVER_ERROR, TYPE_URI, TITLE, detail);
+        return buildResponse(Response.Status.INTERNAL_SERVER_ERROR, TYPE_URI, TITLE, detail, ocorrencia);
     }
 }

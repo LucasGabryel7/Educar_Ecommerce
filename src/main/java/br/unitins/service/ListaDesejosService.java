@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.hibernate.exception.ConstraintViolationException;
 
+import br.unitins.problem.DetalheHttpPublico.RecursoNaoEncontrado;
 import br.unitins.dto.OfertaAulaResumoDTO;
 import br.unitins.model.ItemListaDesejos;
 import br.unitins.model.OfertaAula;
@@ -15,7 +16,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response.Status;
 
 @ApplicationScoped
@@ -62,8 +62,8 @@ public class ListaDesejosService {
         itens.remover(usuario.getId(), idOferta);
     }
 
-    private NotFoundException ofertaInexistente() {
-        return new NotFoundException("Oferta de aula não encontrada.");
+    private RecursoNaoEncontrado ofertaInexistente() {
+        return new RecursoNaoEncontrado("Oferta de aula não encontrada.");
     }
 
     private RegraNegocioException ofertaDuplicada() {

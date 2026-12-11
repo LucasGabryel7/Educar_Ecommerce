@@ -95,6 +95,21 @@ public class PacoteAulasResourceTest {
     }
 
     @Test
+    public void testCadastrarComItemNuloRetornaProblemDetails() {
+        given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {"nome":"Pacote com item nulo","preco":100.00,"itens":[null]}
+                        """)
+            .when()
+                .post("/pacotes-aulas")
+            .then()
+                .statusCode(400)
+                .contentType("application/problem+json")
+                .body("status", equalTo(400));
+    }
+
+    @Test
     public void testListarTodos() {
         given()
             .when()

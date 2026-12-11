@@ -1,18 +1,59 @@
-Segue o checklist das funcionalidades que deverão ser implementadas no Web Service REST do sistema de e-commerce desenvolvido ao longo do semestre.
+Trabalho Final
+O trabalho consiste na implementação das funcionalidades do Web Service REST do sistema de e-commerce desenvolvido ao longo do semestre, contemplando os conceitos e as tecnologias abordados na disciplina.
 
-📋 Checklist de funcionalidades
+Checklist de funcionalidades e requisitos técnicos
+5 CRUDs;
 
-* 5 CRUDs;
-* Busca de produtos para o e-commerce (novo DTO);
-* Busca de produto por ID (novo DTO);
-* Lista de desejos (JWT);
-* Login de administrador e cliente;
-* Busca de endereços por cliente (JWT);
-* Compra de produtos (JWT);
-* Histórico de compras (JWT);
-* Edição de dados do usuário (JWT);
-* Alteração de senha (JWT);
-* Recuperação de senha (esqueci minha senha);
-* Cadastro de usuário do e-commerce (simples e completo).
+Busca de produtos para o e-commerce (novo DTO);
 
-⭐ Pontuação extra: implementação da autenticação e autorização utilizando Keycloak (+0,5 ponto).
+Busca de produto por ID (novo DTO);
+
+Lista de desejos (JWT);
+
+Login de administrador e cliente;
+
+Busca de endereços por cliente (JWT);
+
+Compra de produtos (JWT);
+
+Histórico de compras (JWT);
+
+Edição de dados do usuário (JWT);
+
+Alteração de senha (JWT);
+
+Recuperação de senha (esqueci minha senha);
+
+Cadastro de usuário do e-commerce (simples e completo);
+
+Implementação de logs na camada Resource, utilizando os níveis de log adequados e sem registrar informações sensíveis.
+
+Observações:
+
+JWT: as funcionalidades identificadas com JWT deverão exigir autenticação e utilizar as informações do token para identificar o usuário autenticado, garantindo que ele tenha acesso apenas aos seus próprios dados e às operações autorizadas.
+
+Novo DTO: deverá ser criado um DTO específico para atender às necessidades do e-commerce, retornando apenas as informações necessárias para a respectiva funcionalidade, sem reutilizar diretamente as entidades ou os DTOs dos CRUDs administrativos.
+
+Pontuação extra
+Implementação da autenticação e autorização utilizando Keycloak (+0,5 ponto).
+
+Apresentação do trabalho
+A apresentação será individual, por meio de um vídeo com duração máxima de 20 minutos.
+
+O aluno deverá demonstrar o funcionamento dos endpoints REST, as funcionalidades implementadas, os mecanismos de autenticação e autorização e a utilização de logs na camada Resource.
+
+A apresentação deverá ser organizada de forma objetiva, contemplando todos os itens do checklist.
+
+ATENÇÃO: é obrigatória a exibição da imagem do aluno durante toda a apresentação, por meio da webcam. Caso não possua uma webcam, o aluno deverá utilizar o celular como câmera do computador. 
+
+Entrega do trabalho
+Deverão ser enviados, por meio do Educa:
+
+Código-fonte completo do projeto, compactado no formato ZIP;
+
+Link do vídeo de apresentação (poderá ser disponibilizado no Google Drive);
+
+Link do repositório do projeto no GitHub.
+
+Importante: antes de realizar a entrega, verifique se os links do vídeo e do repositório estão funcionando e se as permissões de acesso estão devidamente configuradas para permitir a avaliação do trabalho.
+

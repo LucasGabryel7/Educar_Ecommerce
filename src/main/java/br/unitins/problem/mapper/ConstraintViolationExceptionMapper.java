@@ -34,7 +34,9 @@ public class ConstraintViolationExceptionMapper extends BaseExceptionMapper
             for (ConstraintViolation<?> cv : exception.getConstraintViolations()) {
                 if (cv != null) {
                     String fieldName = extractFieldName(cv.getPropertyPath());
-                    String message = cv.getMessage() != null ? cv.getMessage() : "";
+                    String template = cv.getMessageTemplate();
+                    String message = template != null && !template.contains("${") && !template.contains("{validatedValue}")
+                            ? cv.getMessage() : "O valor informado é inválido.";
                     violations.add(new Violation(fieldName, message));
                 }
             }
@@ -67,6 +69,6 @@ public class ConstraintViolationExceptionMapper extends BaseExceptionMapper
                 field = node.getName();
             }
         }
-        return (field != null && !field.isBlank()) ? field : propertyPath.toString();
+        return (field != null && !field.isBlank()) ? field : "desconhecido";
     }
 }

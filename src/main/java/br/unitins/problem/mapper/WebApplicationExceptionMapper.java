@@ -26,26 +26,34 @@ public class WebApplicationExceptionMapper extends BaseExceptionMapper
                 ? exception.getResponse().getStatus()
                 : Response.Status.INTERNAL_SERVER_ERROR.getStatusCode();
 
-        Response.Status statusEnum = Response.Status.fromStatusCode(statusCode);
-        String title = statusEnum != null ? statusEnum.getReasonPhrase() : "Erro HTTP";
-
-        String detail = "Ocorreu um erro ao processar a requisição HTTP.";
-        if (statusEnum == Response.Status.BAD_REQUEST && exception.getCause() instanceof JsonProcessingException) {
-            detail = "A requisição contém JSON inválido.";
-        } else if (exception.getMessage() != null && !exception.getMessage().isBlank()) {
-            detail = exception.getMessage();
+        Response.StatusType status = Response.Status.fromStatusCode(statusCode);
+        if (status == null) {
+            status = Response.status(statusCode).build().getStatusInfo();
         }
+        String title = statusCode == 429 ? "Muitas tentativas" : status.getReasonPhrase();
+        if (title.isBlank()) {
+            title = "Erro HTTP";
+        }
+
+        String detail = statusCode == 400 && exception.getCause() instanceof JsonProcessingException
+                ? "A requisição contém JSON inválido."
+                : detalhePublico(exception, "Ocorreu um erro ao processar a requisição HTTP.");
 
         String typeUrn = "urn:problem-type:http-" + statusCode;
 
-        Response resposta = buildResponse(statusEnum != null ? statusEnum : Response.Status.INTERNAL_SERVER_ERROR,
-                typeUrn, title, detail);
-        if (statusEnum == Response.Status.UNAUTHORIZED) {
-            String desafio = exception.getResponse().getHeaderString(HttpHeaders.WWW_AUTHENTICATE);
-            if (desafio != null) {
-                return Response.fromResponse(resposta).header(HttpHeaders.WWW_AUTHENTICATE, desafio).build();
-            }
+        Response resposta = buildResponse(status, typeUrn, title, detail);
+        String cabecalho = switch (statusCode) {
+            case 401 -> HttpHeaders.WWW_AUTHENTICATE;
+            case 405 -> HttpHeaders.ALLOW;
+            case 429, 503 -> HttpHeaders.RETRY_AFTER;
+            default -> null;
+        };
+        Response original = exception.getResponse();
+        if (cabecalho == null || original == null || !original.getHeaders().containsKey(cabecalho)) {
+            return resposta;
         }
-        return resposta;
+        Response.ResponseBuilder builder = Response.fromResponse(resposta);
+        original.getHeaders().get(cabecalho).forEach(valor -> builder.header(cabecalho, valor));
+        return builder.build();
     }
 }

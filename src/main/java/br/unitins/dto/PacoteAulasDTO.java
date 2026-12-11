@@ -26,6 +26,6 @@ public record PacoteAulasDTO(
     BigDecimal preco,
 
     @NotEmpty(message = "O pacote deve possuir pelo menos um item de aula.")
-    List<@Valid ItemPacoteAulaDTO> itens
+    List<@NotNull(message = "O item do pacote não pode ser nulo.") @Valid ItemPacoteAulaDTO> itens
 
 ) {}

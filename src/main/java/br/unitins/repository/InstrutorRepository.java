@@ -6,9 +6,14 @@ import java.util.Optional;
 import br.unitins.model.Instrutor;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.LockModeType;
 
 @ApplicationScoped
 public class InstrutorRepository implements PanacheRepository<Instrutor> {
+
+    public Optional<Instrutor> buscarParaEscrita(Long id) {
+        return find("id", id).withLock(LockModeType.PESSIMISTIC_WRITE).firstResultOptional();
+    }
 
     public Optional<Instrutor> findByCpf(String cpf) {
         return find("cpf", cpf).firstResultOptional();

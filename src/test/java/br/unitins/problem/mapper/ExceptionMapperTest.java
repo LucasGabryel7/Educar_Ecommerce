@@ -9,6 +9,8 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import br.unitins.problem.DetalheHttpPublico.RecursoNaoEncontrado;
+import br.unitins.problem.DetalheHttpPublico.RequisicaoInvalida;
 import br.unitins.problem.ProblemDetails;
 import br.unitins.problem.RegraNegocioException;
 import jakarta.validation.ConstraintViolation;
@@ -30,7 +32,7 @@ public class ExceptionMapperTest {
     @Test
     public void testNotFoundExceptionMapper() {
         NotFoundExceptionMapper mapper = new NotFoundExceptionMapper();
-        NotFoundException exception = new NotFoundException("Aula teórica não encontrada.");
+        NotFoundException exception = new RecursoNaoEncontrado("Aula teórica não encontrada.");
 
         Response response = mapper.toResponse(exception);
 
@@ -49,7 +51,7 @@ public class ExceptionMapperTest {
     @Test
     public void testBadRequestExceptionMapper() {
         BadRequestExceptionMapper mapper = new BadRequestExceptionMapper();
-        BadRequestException exception = new BadRequestException("Parâmetro de consulta inválido.");
+        BadRequestException exception = new RequisicaoInvalida("Parâmetro de consulta inválido.");
 
         Response response = mapper.toResponse(exception);
 

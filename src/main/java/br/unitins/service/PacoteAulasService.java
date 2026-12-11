@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
+import br.unitins.problem.DetalheHttpPublico.RecursoNaoEncontrado;
 import br.unitins.dto.ItemPacoteAulaDTO;
 import br.unitins.dto.PacoteAulasDTO;
 import br.unitins.dto.PacoteAulasResponseDTO;
@@ -16,7 +17,6 @@ import br.unitins.repository.PacoteAulasRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.NotFoundException;
 
 @ApplicationScoped
 public class PacoteAulasService {
@@ -27,6 +27,9 @@ public class PacoteAulasService {
     @Inject
     OfertaAulaRepository ofertaRepository;
 
+    @Inject
+    ExclusaoOfertaService exclusaoOferta;
+
     public List<PacoteAulasResponseDTO> listarTodos() {
         return repository.listAll()
                 .stream()
@@ -36,7 +39,7 @@ public class PacoteAulasService {
 
     public PacoteAulasResponseDTO buscarPorId(Long id) {
         PacoteAulas pacote = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Pacote de aulas não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Pacote de aulas não encontrado."));
         return PacoteAulasResponseDTO.fromEntity(pacote);
     }
 
@@ -59,7 +62,7 @@ public class PacoteAulasService {
         validarItensEntrada(dto.itens());
 
         // Validação antecipada e atômica de todas as ofertas referenciadas
-        List<ItemPacoteAula> novosItens = processarItens(dto.itens(), null);
+        List<ItemPacoteAula> novosItens = processarItens(dto.itens());
 
         PacoteAulas pacote = new PacoteAulas();
         pacote.setNome(dto.nome().trim());
@@ -80,12 +83,12 @@ public class PacoteAulasService {
     @Transactional
     public PacoteAulasResponseDTO atualizar(Long id, PacoteAulasDTO dto) {
         PacoteAulas pacote = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Pacote de aulas não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Pacote de aulas não encontrado."));
 
         validarItensEntrada(dto.itens());
 
         // Validação antecipada e atômica de todas as ofertas referenciadas
-        List<ItemPacoteAula> novosItens = processarItens(dto.itens(), id);
+        List<ItemPacoteAula> novosItens = processarItens(dto.itens());
 
         pacote.setNome(dto.nome().trim());
         pacote.setDescricao(dto.descricao() != null ? dto.descricao().trim() : null);
@@ -104,13 +107,14 @@ public class PacoteAulasService {
 
     @Transactional
     public void excluir(Long id) {
+        exclusaoOferta.bloquear(id);
         PacoteAulas pacote = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Pacote de aulas não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Pacote de aulas não encontrado."));
 
+        exclusaoOferta.validarSemPedidos(id);
         // A exclusão do pacote remove seus ItemPacoteAula por composição (cascade ALL + orphanRemoval),
         // preservando intactas as entidades OfertaAula (AulaPratica ou AulaTeorica) referenciadas.
-        repository.delete(pacote);
-        repository.flush();
+        exclusaoOferta.excluir(pacote);
     }
 
     private void validarItensEntrada(List<ItemPacoteAulaDTO> itens) {
@@ -119,16 +123,19 @@ public class PacoteAulasService {
         }
     }
 
-    private List<ItemPacoteAula> processarItens(List<ItemPacoteAulaDTO> itensDTO, Long pacoteIdAtual) {
+    private List<ItemPacoteAula> processarItens(List<ItemPacoteAulaDTO> itensDTO) {
         List<ItemPacoteAula> itens = new ArrayList<>();
 
         for (ItemPacoteAulaDTO itemDTO : itensDTO) {
+            if (itemDTO == null) {
+                throw new RegraNegocioException("O item do pacote não pode ser nulo.");
+            }
             if (itemDTO.quantidade() == null || itemDTO.quantidade() < 1) {
                 throw new RegraNegocioException("A quantidade de aulas de cada item deve ser no mínimo 1.");
             }
 
             OfertaAula oferta = ofertaRepository.findByIdOptional(itemDTO.idOferta())
-                    .orElseThrow(() -> new NotFoundException("Oferta de aula com ID " + itemDTO.idOferta() + " não encontrada."));
+                    .orElseThrow(() -> new RecursoNaoEncontrado("Oferta de aula com ID " + itemDTO.idOferta() + " não encontrada."));
 
             // Regra de negócio: um pacote não pode conter outro pacote como item
             if (oferta instanceof PacoteAulas) {

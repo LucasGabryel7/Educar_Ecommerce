@@ -2,6 +2,7 @@ package br.unitins.service;
 
 import java.util.List;
 
+import br.unitins.problem.DetalheHttpPublico.RecursoNaoEncontrado;
 import br.unitins.dto.AlunoDTO;
 import br.unitins.dto.AlunoResponseDTO;
 import br.unitins.model.Aluno;
@@ -9,12 +10,12 @@ import br.unitins.model.Usuario;
 import br.unitins.problem.RegraNegocioException;
 import br.unitins.repository.AgendamentoAulaRepository;
 import br.unitins.repository.AlunoRepository;
+import br.unitins.repository.PedidoRepository;
 import br.unitins.repository.UsuarioRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response.Status;
 
 @ApplicationScoped
@@ -29,6 +30,9 @@ public class AlunoService {
     @Inject
     AgendamentoAulaRepository agendamentoRepository;
 
+    @Inject
+    PedidoRepository pedidoRepository;
+
     public List<AlunoResponseDTO> listarTodos() {
         return repository.listAll()
                 .stream()
@@ -38,7 +42,7 @@ public class AlunoService {
 
     public AlunoResponseDTO buscarPorId(Long id) {
         Aluno aluno = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Aluno não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Aluno não encontrado."));
         return AlunoResponseDTO.fromEntity(aluno);
     }
 
@@ -52,13 +56,13 @@ public class AlunoService {
     public AlunoResponseDTO buscarPorCpf(String cpf) {
         String cpfNormalizado = normalizarDocumento(cpf);
         Aluno aluno = repository.findByCpf(cpfNormalizado)
-                .orElseThrow(() -> new NotFoundException("Aluno com CPF informado não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Aluno com CPF informado não encontrado."));
         return AlunoResponseDTO.fromEntity(aluno);
     }
 
     public AlunoResponseDTO buscarPorEmail(String email) {
         Aluno aluno = repository.findByEmail(email.trim())
-                .orElseThrow(() -> new NotFoundException("Aluno com e-mail informado não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Aluno com e-mail informado não encontrado."));
         return AlunoResponseDTO.fromEntity(aluno);
     }
 
@@ -91,11 +95,11 @@ public class AlunoService {
     public AlunoResponseDTO atualizar(Long id, AlunoDTO dto) {
         // O cadastro só vincula alunos novos. Confirme que o aluno já existe antes de consultar o vínculo.
         if (repository.count("id", id) == 0) {
-            throw new NotFoundException("Aluno não encontrado.");
+            throw new RecursoNaoEncontrado("Aluno não encontrado.");
         }
         Usuario usuario = usuarioRepository.buscarPorAlunoParaAtualizar(id).orElse(null);
         Aluno aluno = repository.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE)
-                .orElseThrow(() -> new NotFoundException("Aluno não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontrado("Aluno não encontrado."));
 
         String email = usuario == null ? dto.email().trim().toLowerCase() : Usuario.normalizarEmail(dto.email());
         if (usuario != null && !usuario.getEmail().equals(email)) {
@@ -125,8 +129,9 @@ public class AlunoService {
 
     @Transactional
     public void excluir(Long id) {
-        Aluno aluno = repository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Aluno não encontrado."));
+        // Pedidos e agendamentos bloqueiam o aluno para leitura ao criar o vínculo.
+        Aluno aluno = repository.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE)
+                .orElseThrow(() -> new RecursoNaoEncontrado("Aluno não encontrado."));
 
         long totalAgendamentos = agendamentoRepository.countByAluno(id);
         if (totalAgendamentos > 0) {
@@ -138,6 +143,10 @@ public class AlunoService {
         if (usuarioRepository.existeVinculoComAluno(id)) {
             throw new RegraNegocioException("Não é possível excluir um aluno vinculado a uma conta de usuário.");
         }
+        if (pedidoRepository.existeParaAluno(id)) {
+            throw new RegraNegocioException("Não é possível excluir um aluno com pedidos vinculados.", Status.CONFLICT);
+        }
+
         repository.delete(aluno);
         repository.flush();
     }
